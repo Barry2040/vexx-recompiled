@@ -1,0 +1,150 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="VEXX Launcher" SizeToContent="WidthAndHeight" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        Background="#04070D" Foreground="#E3E9ED" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True" AllowDrop="True">
+  <!-- The look follows the game's own menu: a moon behind claws of rock (scene.jpg, drawn by scene.py), silver small
+       capitals on black, and text plates with a square left and a round right end. -->
+  <Window.Resources>
+    <SolidColorBrush x:Key="Text" Color="#E3E9ED"/>
+    <SolidColorBrush x:Key="Quiet" Color="#A3B0BA"/>
+    <SolidColorBrush x:Key="Muted" Color="#7F8E9A"/>
+    <SolidColorBrush x:Key="Plate" Color="#101A26"/>
+    <SolidColorBrush x:Key="Edge" Color="#2B3946"/>
+    <SolidColorBrush x:Key="Moon" Color="#76C6D6"/>
+    <SolidColorBrush x:Key="Cloth" Color="#DBA728"/>
+    <SolidColorBrush x:Key="Warn" Color="#F28B7B"/>
+
+    <Style x:Key="Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate>
+      <Border BorderBrush="#E3E9ED" BorderThickness="2" CornerRadius="6" Margin="-4"/></ControlTemplate></Setter.Value></Setter></Style>
+    <Style x:Key="Title" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Palatino Linotype"/><Setter Property="Typography.Capitals" Value="SmallCaps"/>
+      <Setter Property="FontSize" Value="32"/><Setter Property="LineHeight" Value="36"/><Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="Note" TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LineHeight" Value="20"/><Setter Property="Foreground" Value="{StaticResource Warn}"/>
+      <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
+    </Style>
+
+    <Style TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Background" Value="{StaticResource Plate}"/><Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="Height" Value="36"/><Setter Property="Padding" Value="16,0,20,0"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{StaticResource Edge}" BorderThickness="1"
+                CornerRadius="4,18,18,4" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#1A2735"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#0B121B"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#171104"/><Setter Property="Height" Value="56"/>
+      <Setter Property="FontFamily" Value="Palatino Linotype"/><Setter Property="Typography.Capitals" Value="SmallCaps"/>
+      <Setter Property="FontSize" Value="24"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="b" Background="{StaticResource Cloth}" CornerRadius="4,28,28,4" Padding="24,0,28,0">
+          <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#E8BA45"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#C2921D"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Background" Value="{StaticResource Plate}"/>
+            <Setter Property="Foreground" Value="{StaticResource Quiet}"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Link" TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{StaticResource Quiet}"/><Setter Property="Margin" Value="0,0,24,0"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border Background="Transparent" Padding="0,6"><ContentPresenter/></Border></ControlTemplate></Setter.Value></Setter>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource Text}"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="#55626D"/></Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="RadioButton">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{StaticResource Quiet}"/><Setter Property="Margin" Value="0,0,8,8"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Border x:Name="b" Height="32" Background="{StaticResource Plate}" BorderBrush="{StaticResource Edge}" BorderThickness="1"
+                CornerRadius="4,16,16,4" Padding="12,0,16,0">
+          <ContentPresenter VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#1A2735"/></Trigger>
+          <Trigger Property="IsChecked" Value="True">
+            <Setter TargetName="b" Property="Background" Value="#12323F"/><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Moon}"/>
+            <Setter Property="Foreground" Value="{StaticResource Text}"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ProgressBar">
+      <Setter Property="Height" Value="12"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ProgressBar">
+        <Border x:Name="PART_Track" Background="{StaticResource Plate}" BorderBrush="{StaticResource Edge}" BorderThickness="1" CornerRadius="2,6,6,2">
+          <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{StaticResource Moon}" CornerRadius="2,5,5,2"/></Border>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <!-- Key list, filled by Launcher.cs -->
+    <Style x:Key="Cap" TargetType="Border">
+      <Setter Property="MinWidth" Value="24"/><Setter Property="Height" Value="20"/><Setter Property="Padding" Value="6,0"/>
+      <Setter Property="Margin" Value="0,0,4,0"/><Setter Property="CornerRadius" Value="4"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="#3A4A58"/><Setter Property="Background" Value="#101A26"/>
+      <Setter Property="TextElement.FontSize" Value="12"/>
+    </Style>
+  </Window.Resources>
+
+  <Grid Width="960" Height="600">
+    <Image x:Name="Scene" Stretch="Fill"/>
+
+    <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Width="400" Margin="48,40,0,0">
+      <!-- VEXX in claw cuts -->
+      <Viewbox Height="64" HorizontalAlignment="Left">
+        <Path Fill="{StaticResource Text}" AutomationProperties.Name="VEXX" Data="F1
+          M0,0 C16,6 24,14 29,28 L43,68 L55,28 C59,14 67,5 82,0 C74,12 72,20 68,32 L45,104 L14,34 C10,20 7,10 0,0 Z
+          M92,10 C108,16 128,14 152,4 C142,20 126,28 98,26 Z
+          M90,40 C104,46 120,45 138,38 C130,52 116,57 94,55 Z
+          M88,69 C106,76 130,76 158,66 C146,84 124,92 92,87 Z
+          M166,0 C188,8 200,22 210,38 C222,58 232,78 254,100 C226,94 210,80 198,60 C188,42 180,18 166,0 Z
+          M250,0 C238,18 230,42 220,60 C208,80 192,94 162,104 C186,78 196,58 208,38 C218,22 230,8 250,0 Z
+          M264,0 C286,8 298,22 308,38 C320,58 330,78 352,100 C324,94 308,80 296,60 C286,42 278,18 264,0 Z
+          M348,0 C336,18 328,42 318,60 C306,80 290,94 260,104 C284,78 294,58 306,38 C316,22 328,8 348,0 Z"/>
+      </Viewbox>
+      <TextBlock x:Name="Tagline" Foreground="{StaticResource Quiet}" Margin="0,12,0,0"/>
+
+      <Grid Margin="0,40,0,0">
+        <StackPanel x:Name="InstallPage">
+          <TextBlock x:Name="InstallTitle" Style="{StaticResource Title}"/>
+          <TextBlock x:Name="InstallText" TextWrapping="Wrap" Foreground="{StaticResource Quiet}" LineHeight="20" Margin="0,8,0,0"/>
+          <Button x:Name="Pick" Style="{StaticResource Primary}" Margin="0,24,0,0"/>
+          <TextBlock x:Name="DropHint" Foreground="{StaticResource Muted}" Margin="0,8,0,0"/>
+          <TextBlock x:Name="Error" Style="{StaticResource Note}" Margin="0,16,0,0"/>
+        </StackPanel>
+
+        <StackPanel x:Name="WorkPage" Visibility="Collapsed">
+          <TextBlock x:Name="WorkTitle" Style="{StaticResource Title}"/>
+          <StackPanel x:Name="Steps" Margin="0,16,0,0"/>
+          <ProgressBar x:Name="Bar" Margin="0,16,0,0"/>
+          <TextBlock x:Name="Detail" Foreground="{StaticResource Quiet}" Typography.NumeralAlignment="Tabular" Margin="0,8,0,0"/>
+          <Button x:Name="Cancel" HorizontalAlignment="Left" Margin="0,24,0,0"/>
+        </StackPanel>
+
+        <StackPanel x:Name="PlayPage" Visibility="Collapsed">
+          <Button x:Name="Play" Style="{StaticResource Primary}"/>
+          <TextBlock x:Name="LanguageLabel" Foreground="{StaticResource Quiet}" Margin="0,32,0,8"/>
+          <WrapPanel x:Name="Languages"/>
+          <TextBlock x:Name="ScreenLabel" Foreground="{StaticResource Quiet}" Margin="0,16,0,8"/>
+          <WrapPanel x:Name="Screens"/>
+          <TextBlock x:Name="PlayNote" Style="{StaticResource Note}" Margin="0,8,0,0"/>
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="48,0,0,32">
+      <Button x:Name="Saves" Style="{StaticResource Link}"/>
+      <Button x:Name="Log" Style="{StaticResource Link}"/>
+      <Button x:Name="Reinstall" Style="{StaticResource Link}"/>
+    </StackPanel>
+
+    <StackPanel x:Name="Keys" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="264" Margin="0,0,40,36"/>
+  </Grid>
+</Window>

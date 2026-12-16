@@ -1,0 +1,129 @@
+<p align="center">
+  <img src="docs/banner.jpg" alt="VEXX Recompiled – das Xbox-Spiel als Windows-Programm, gebaut aus deiner eigenen Disc" width="100%">
+</p>
+
+<p align="center">
+  <b>VEXX (Xbox, 2003) läuft als natives Windows-Programm – gebaut aus deiner eigenen Disc-Kopie.</b><br>
+  Kein Emulator: Der Spielcode wird auf deinem PC nach C übersetzt und zu einer exe kompiliert.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Barry2040/vexx-recompiled/releases/latest"><b>⬇ Launcher herunterladen</b></a>
+</p>
+
+> [!WARNING]
+> **Vibe-coded:** Dieses Projekt ist mit KI-Unterstützung (Claude) im „Vibe Coding“ entstanden – also im Gespräch,
+> Schritt für Schritt, ohne klassische Code-Reviews. Es kann daher **Fehler enthalten**.
+> Was wirklich getestet ist, steht unten unter [Stand](#-stand). Nutzung auf eigene Gefahr.
+
+> [!IMPORTANT]
+> **Keine Spieldaten:** Dieses Repo enthält weder Spieldaten noch Spielcode. Beides entsteht erst auf deinem PC aus deiner eigenen ISO.
+
+| ISO auswählen | Spielen |
+|---|---|
+| <img src="docs/launcher-iso.png" alt="Launcher: Seite zum Auswählen der ISO"> | <img src="docs/launcher-spielen.png" alt="Launcher: Seite mit Spielen-Knopf, Sprache und Anzeige"> |
+
+---
+
+## ✨ Funktionen
+
+| | |
+|---|---|
+| 🚀 **Launcher** | ISO auswählen, warten, spielen. Compiler und Werkzeuge lädt er beim ersten Mal selbst und prüft sie per SHA-256 |
+| 🎨 **Grafik** | Eigener Direct3D-11-Renderer, Fenster oder Vollbild (F11) |
+| ⚡ **Tempo** | 60 FPS, auch im offenen Level Timberdale (gemessen auf einem PC) |
+| 🎮 **Steuerung** | Xbox-Controller oder Tastatur |
+| 💾 **Spielstände** | Speichern und Laden wie auf der Konsole, abgelegt im Ordner `saves` |
+| 🌐 **Sprachen** | Im Spiel Englisch, Deutsch, Französisch, Spanisch, Italienisch und Portugiesisch; Launcher auf Deutsch und Englisch |
+
+## 🚀 Loslegen
+
+**Du brauchst**
+- Windows 10 oder 11 (64 Bit) und eine Grafikkarte mit Direct3D 11
+- eine ISO deiner **europäischen** VEXX-Disc (En, Fr, De, Es, It, Pt) – andere Fassungen lehnt der Launcher ab
+- etwa 4 GB freien Platz und beim ersten Mal Internet (rund 240 MB Werkzeuge)
+
+**So geht es**
+1. [Neueste Version](https://github.com/Barry2040/vexx-recompiled/releases/latest) herunterladen und in einen Ordner entpacken, in den du schreiben darfst.
+2. `VEXX Launcher.exe` starten.
+3. ISO auswählen und warten, bis **„Spielen“** erscheint.
+
+Die ISO bleibt unverändert und wird nirgendwohin gesendet. Zum Entfernen einfach den Ordner löschen.
+
+> [!NOTE]
+> Die exe ist nicht signiert. Windows SmartScreen oder ein Virenscanner kann deshalb beim ersten Start warnen.
+
+> [!TIP]
+> Das Tutorial speichert nicht, das ist im Original so angelegt. Der erste Spielstand entsteht nach dem ersten Wraithheart danach.
+
+## 🎮 Steuerung
+
+| Aktion | Tastatur |
+|---|---|
+| Laufen | `W` `A` `S` `D` |
+| Kamera | `I` `J` `K` `L` |
+| A, B, X, Y | `Z` `X` `C` `V` |
+| Schultertasten | `1` `3` |
+| Weiß, Schwarz | `Q` `E` |
+| Start, Back | `Enter` `Rücktaste` |
+| Vollbild | `F11` |
+
+## 📋 Stand
+
+| Bereich | Stand |
+|---|---|
+| Titelmenü, Laden, Pausenmenü, Inventar | ✅ getestet |
+| Tutorial-Level | ✅ bis zum Ende gespielt |
+| Timberdale | ✅ draußen, ein Kampf und ein Wraithheart – übrige Herzen offen |
+| Rift Hub, Speichern und Laden | ✅ getestet |
+| Tastatur | ✅ getestet |
+| Ton | 🔶 nur gemessen (keine Aussetzer, kein Übersteuern) |
+| Spätere Welten | ⬜ ungetestet |
+| Langsamere PCs | ⬜ ungetestet |
+| Bildvergleich mit einer echten Xbox | ⬜ offen |
+
+Der Scherbenzähler wurde beim Testen in beiden Levels auf 98 gesetzt und Timberdale für den Speichertest direkt gestartet.
+
+**Bekannt:** Das Titelmenü ist beim Testen einmal abgestürzt. Ein Schutz ist eingebaut, die Ursache ist aber nicht bewiesen. Zwei Spiele gleichzeitig gehen nicht, das zweite beendet sich.
+
+## 🔧 So funktioniert es
+
+1. Der Launcher entpackt die ISO und prüft das Spielprogramm (`default.xbe`).
+2. [xboxrecomp](https://github.com/sp00nznet/xboxrecomp) übersetzt den x86-Code der Xbox statisch nach C.
+3. [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) kompiliert ihn zusammen mit Laufzeit und Renderer zu `vexx.exe`.
+
+| Ordner | Inhalt |
+|---|---|
+| [`launcher/`](launcher) | Launcher (C#, WPF) und sein selbst gezeichnetes Hintergrundbild |
+| [`src/`](src) | Programmstart, Direct3D-11-Renderer und von Hand ersetzte Funktionen |
+| [`patches/`](patches) | Änderungen an xboxrecomp, z. B. schnellere Vertex-Programme |
+| [`tools/`](tools) | Einrichtung aus der ISO, Paketbau, Profiler |
+| [`config/`](config) | Einsprungadressen, die die Analyse allein nicht findet |
+
+## 🛠️ Entwicklung
+
+Nötig sind [Git](https://git-scm.com/) mit Git Bash und Windows 10/11. In Git Bash:
+
+```bash
+git clone https://github.com/Barry2040/vexx-recompiled.git && cd vexx-recompiled
+git clone --branch v0.19.0 -c core.autocrlf=false https://github.com/sp00nznet/xboxrecomp.git
+git -C xboxrecomp apply ../patches/xboxrecomp.patch
+bash launcher/build.sh
+```
+
+Danach `VEXX Launcher.exe` starten und die ISO auswählen; er lädt auch den Compiler. Nach Änderungen an `src/` baut `bash build.sh` neu.
+Das Paket für Spieler erzeugt `python tools/package.py VERSION` in `dist/`; es bricht ab, sobald Spieldaten darin landen würden.
+
+## 🔒 Datenschutz
+
+Alles läuft auf deinem PC. Der Launcher lädt nur die Werkzeuge von GitHub und PyPI; diese Anbieter sehen dabei wie bei jedem Download deine IP-Adresse.
+
+## 🙏 Quellen & Danke
+
+| Projekt | Verwendet für | Lizenz |
+|---|---|---|
+| [xboxrecomp](https://github.com/sp00nznet/xboxrecomp) | Übersetzer und Laufzeit | MIT, Teile aus [xemu](https://github.com/xemu-project/xemu) LGPL 2.1 oder neuer |
+| [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) | Compiler | siehe Projekt |
+| [CMake](https://cmake.org), [Ninja](https://ninja-build.org), [Capstone](https://www.capstone-engine.org) | Bauen und Disassemblieren | siehe Projekte |
+
+VEXX und alle zugehörigen Marken gehören ihren jeweiligen Inhabern. Dieses Projekt ist inoffiziell und steht in keiner Verbindung zu ihnen. Nutze nur eine Kopie deiner eigenen Disc.

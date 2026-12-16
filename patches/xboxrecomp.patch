@@ -1,0 +1,868 @@
+diff --git a/src/kernel/kernel_xbox.c b/src/kernel/kernel_xbox.c
+index c2aece7..c4bd191 100644
+--- a/src/kernel/kernel_xbox.c
++++ b/src/kernel/kernel_xbox.c
+@@ -213,6 +213,16 @@ static void tz_init(void)
+ #endif
+ }
+ 
++/* RECOMP_LANGUAGE: the console's language setting (XC_LANGUAGE_*): 1 English,
++ * 2 Japanese, 3 German, 4 French, 5 Spanish, 6 Italian, 7 Korean, 8 Chinese,
++ * 9 Portuguese. */
++static ULONG xc_language(void)
++{
++    const char *e = getenv("RECOMP_LANGUAGE");
++    int v = e ? atoi(e) : 1;
++    return v >= 1 && v <= 9 ? (ULONG)v : 1;
++}
++
+ NTSTATUS __stdcall xbox_ExQueryNonVolatileSetting(
+     ULONG ValueIndex, PULONG Type, PVOID Value, ULONG ValueLength, PULONG ResultLength)
+ {
+@@ -225,9 +235,8 @@ NTSTATUS __stdcall xbox_ExQueryNonVolatileSetting(
+ 
+     switch (ValueIndex) {
+     case XC_LANGUAGE:
+-        /* English = 1 */
+         if (ValueLength >= sizeof(ULONG)) {
+-            *(PULONG)Value = 1;
++            *(PULONG)Value = xc_language();
+             if (Type) *Type = 4; /* REG_DWORD */
+             if (ResultLength) *ResultLength = sizeof(ULONG);
+         }
+@@ -326,7 +335,7 @@ NTSTATUS __stdcall xbox_ExQueryNonVolatileSetting(
+         memcpy(blk + 0x1C, &s_tz.dlt_date, 4);
+         memcpy(blk + 0x28, &s_tz.std_bias, 4);
+         memcpy(blk + 0x2C, &s_tz.dlt_bias, 4);
+-        { ULONG v = 1; memcpy(blk + 0x30, &v, 4); }                       /* English */
++        { ULONG v = xc_language(); memcpy(blk + 0x30, &v, 4); }
+         { ULONG v = video_flags(); memcpy(blk + 0x34, &v, 4); }
+         /* 0x58 is MiscFlags (0); DvdRegion is the last field, at 0x5C. */
+         { ULONG v = 1; memcpy(blk + 0x5C, &v, 4); }                       /* DVD region 1 */
+diff --git a/src/kernel/nv2a_backend.h b/src/kernel/nv2a_backend.h
+index 87788ed..4a69fe0 100644
+--- a/src/kernel/nv2a_backend.h
++++ b/src/kernel/nv2a_backend.h
+@@ -20,15 +20,17 @@
+  * so a back end only ever sees surface pixels. Blend, depth, alpha, cull and
+  * stencil state arrive in Nv2aRenderState.
+  *
+- * ponytail: register-combiner state and texture stages 1-3 are not passed on:
+- * a back end sees stage 0 and the diffuse colour. Extend Nv2aBatch when that
+- * matters rather than adding callbacks.
++ * A back end that wants the whole pixel pipeline reads Nv2aBatch's xverts, rc
++ * and stages; vertices/texture stay the short form (stage 0 and diffuse).
+  */
+ #ifndef NV2A_BACKEND_H
+ #define NV2A_BACKEND_H
+ 
+ #include <stdint.h>
+ 
++#include "nv2a_combiner.h"
++#include "nv2a_vsh_interp.h"
++
+ /* The colour surface being drawn into, in real (anti-aliased) pixels.
+  * aa_sx/aa_sy give the anti-aliasing factor, so width/aa_sx is the logical
+  * size the title thinks it renders at (e.g. 640x480). */
+@@ -38,6 +40,7 @@ typedef struct {
+     uint32_t pitch;             /* bytes per row */
+     uint32_t bytes_per_pixel;   /* 2 or 4 */
+     uint32_t aa_sx, aa_sy;      /* 1 or 2 each */
++    uint32_t clip_x, clip_y;    /* clip rectangle origin, real pixels */
+ } Nv2aSurface;
+ 
+ /* A texture as the title programmed it. uv in Nv2aVertex are in texels. */
+@@ -51,6 +54,10 @@ typedef struct {
+      * a linear texture) and the raw SET_TEXTURE_FILTER word (MIN in bits
+      * 16-23). A back end that ignores them samples level 0. */
+     uint32_t levels, filter;
++    uint32_t palette;           /* guest address of the CLUT (format 0x0B) */
++    uint32_t border;            /* border colour, read when border_color is set */
++    int      border_color, cube;
++    int      normalised;        /* xverts coordinates are 0..1, not texels */
+ } Nv2aTexture;
+ 
+ typedef struct {
+@@ -80,6 +87,12 @@ typedef struct {
+      * that ignores these draws that pass over the whole surface. */
+     uint32_t stencil_enable, stencil_func, stencil_ref, stencil_func_mask;
+     uint32_t stencil_write_mask, stencil_fail, stencil_zfail, stencil_zpass;
++    int      zeta_z16;                  /* depth is 0..65535, else 0..0xFFFFFF */
++    uint32_t poly_offset_enable;        /* filled triangles */
++    float    poly_offset_scale, poly_offset_bias;
++    /* SET_WINDOW_CLIP (D3D's SetScissors) within the surface's clip rectangle:
++     * left, top, right, bottom in real pixels, right and bottom exclusive. */
++    int      scissor[4];
+ } Nv2aRenderState;
+ 
+ typedef struct {
+@@ -87,6 +100,19 @@ typedef struct {
+     uint32_t           count;
+     const Nv2aTexture *texture;     /* NULL: untextured */
+     const Nv2aRenderState *state;
++    /* The same vertices with everything the vertex program produced: both
++     * colours, all four texture coordinates (normalised for swizzled and DXT
++     * textures, texels for linear ones) and the fog FACTOR in fog[0]. NULL for
++     * a batch the title sent already in screen space. */
++    const Nv2aVshOutput *xverts;
++    const Nv2aCombiner  *rc;            /* NULL: the title never set combiners */
++    Nv2aTexture          stages[4];
++    uint32_t             stage_valid;   /* bit per stage that can be sampled */
++    uint32_t             clip_plane_mode;
++    uint32_t             fog_color;     /* R in bits 0-7 */
++    uint32_t             shadow_func;   /* SET_SHADOW_COMPARE_FUNC */
++    uint32_t             stage_input;   /* SET_SHADER_OTHER_STAGE_INPUT */
++    float                bump_mat[4][4]; /* per stage: M00 M01 M11 M10 */
+ } Nv2aBatch;
+ 
+ typedef struct {
+diff --git a/src/kernel/nv2a_pb_exec.c b/src/kernel/nv2a_pb_exec.c
+index fa82d87..22828d9 100644
+--- a/src/kernel/nv2a_pb_exec.c
++++ b/src/kernel/nv2a_pb_exec.c
+@@ -806,6 +806,31 @@ static void current_surface(Nv2aSurface *out)
+     out->bytes_per_pixel = surface_bpp();
+     out->aa_sx           = s_gpu.aa_sx > 1.5f ? 2 : 1;
+     out->aa_sy           = s_gpu.aa_sy > 1.5f ? 2 : 1;
++    out->clip_x          = s_gpu.clip_x;
++    out->clip_y          = s_gpu.clip_y;
++}
++
++/* Where a batch may draw: the surface clip cut by the window clip. VEXX keeps
++ * the button icons of its scrolling dialogue text inside the panel with it.
++ * shortcut: rectangle 0 of 8 and only as an inclusive clip, extend when a
++ * title sets several or an exclusive one. */
++static void window_clip(int r[4])
++{
++    uint32_t h = s_reg[0x02C0 / 4], v = s_reg[0x02E0 / 4];
++    int sx = s_gpu.aa_sx > 1.5f ? 2 : 1, sy = s_gpu.aa_sy > 1.5f ? 2 : 1;
++    int c[4] = { (int)(h & 0xFFF) * sx, (int)(v & 0xFFF) * sy,
++                 ((int)(h >> 16 & 0xFFF) + 1) * sx, ((int)(v >> 16 & 0xFFF) + 1) * sy };
++
++    r[0] = (int)s_gpu.clip_x;
++    r[1] = (int)s_gpu.clip_y;
++    r[2] = (int)(s_gpu.clip_x + s_gpu.clip_w);
++    r[3] = (int)(s_gpu.clip_y + s_gpu.clip_h);
++    if (s_reg[0x02B4 / 4] & 1 || (!h && !v))    /* exclusive, or never set */
++        return;
++    if (c[0] > r[0]) r[0] = c[0];
++    if (c[1] > r[1]) r[1] = c[1];
++    if (c[2] < r[2]) r[2] = c[2];
++    if (c[3] < r[3]) r[3] = c[3];
+ }
+ 
+ /* Render state in the NV2A's own values, gathered from what the executor
+@@ -839,6 +864,11 @@ static void current_render_state(Nv2aRenderState *r)
+     r->stencil_fail      = s_reg[0x0370 / 4];        /* SET_STENCIL_OP_FAIL */
+     r->stencil_zfail     = s_reg[0x0374 / 4];        /* SET_STENCIL_OP_ZFAIL */
+     r->stencil_zpass     = s_reg[0x0378 / 4];        /* SET_STENCIL_OP_ZPASS */
++    r->zeta_z16          = ((s_gpu.format >> 4) & 0xF) == 1;
++    r->poly_offset_enable = s_reg[0x0338 / 4] & 1;   /* SET_POLY_OFFSET_FILL_ENABLE */
++    r->poly_offset_scale = reg_f(0x0384);
++    r->poly_offset_bias  = reg_f(0x0388);
++    window_clip(r->scissor);
+ }
+ 
+ static int sample_texture(uint32_t u, uint32_t v, uint32_t *argb);
+@@ -856,7 +886,7 @@ int nv2a_backend_decode_texture(const Nv2aTexture *tex, uint32_t *argb_out)
+     s_gpu.texs[0].color  = tex->color;
+     s_gpu.texs[0].addr_u = 3;
+     s_gpu.texs[0].addr_v = 3;
+-    s_gpu.texs[0].palette = 0;          /* ponytail: no palettised formats */
++    s_gpu.texs[0].palette = tex->palette;
+     s_gpu.texs[0].levels = 1;
+     s_gpu.texs[0].filter = 0;
+     s_gpu.texs[0].cube   = 0;
+@@ -1153,6 +1183,7 @@ static uint32_t linear_twin(uint32_t fmt)
+     case 0x06: return 0x12;                /* A8R8G8B8  -> LIN_A8R8G8B8  */
+     case 0x07: return 0x1E;                /* X8R8G8B8  -> LIN_X8R8G8B8  */
+     case 0x19: return 0x1F;                /* A8        -> LIN_A8        */
++    case 0x28: return 0x17;                /* G8B8/V8U8 -> LIN_G8B8      */
+     default:   return fmt;                 /* already linear, or unhandled */
+     }
+ }
+@@ -1299,6 +1330,11 @@ static int sample_tex(const Texture *t, uint32_t face_offset,
+               |  expand( t        & 0x1F, 5);
+         return 1;
+     }
++    case 0x17: {                                    /* LIN_G8B8: GBGB */
++        uint32_t t = ((const uint16_t *)p)[u];
++        *argb = t * 0x00010001u;
++        return 1;
++    }
+     case 0x1D: {                                    /* LIN_A4R4G4B4 */
+         uint32_t t = ((const uint16_t *)p)[u];
+         *argb = (expand((t >> 12) & 0x0F, 4) << 24)
+@@ -1729,10 +1765,14 @@ static void raster_triangle(const float a[2], const float b[2],
+     miny = (int)floorf(fminf(a[1], fminf(b[1], c[1])));
+     maxy = (int)ceilf (fmaxf(a[1], fmaxf(b[1], c[1])));
+ 
+-    if (minx < (int)s_gpu.clip_x) minx = (int)s_gpu.clip_x;
+-    if (miny < (int)s_gpu.clip_y) miny = (int)s_gpu.clip_y;
+-    if (maxx > (int)(s_gpu.clip_x + s_gpu.clip_w)) maxx = (int)(s_gpu.clip_x + s_gpu.clip_w);
+-    if (maxy > (int)(s_gpu.clip_y + s_gpu.clip_h)) maxy = (int)(s_gpu.clip_y + s_gpu.clip_h);
++    {
++        int wc[4];
++        window_clip(wc);
++        if (minx < wc[0]) minx = wc[0];
++        if (miny < wc[1]) miny = wc[1];
++        if (maxx > wc[2]) maxx = wc[2];
++        if (maxy > wc[3]) maxy = wc[3];
++    }
+     if (minx >= maxx || miny >= maxy) {
+         s_gpu.tris_skipped_offscreen++;
+         return;
+@@ -2268,6 +2308,8 @@ static int s_xf_no_tex;
+ #define NV_BACKEND_MAX_VERTS (NV_MAX_INDICES * 3)
+ static Nv2aVertex *s_bverts;     /* about 5.5 MB: allocated by the first vertex */
+ static uint32_t   s_bcount;
++static Nv2aVshOutput *s_bxverts; /* the same vertices in full (about 25 MB) */
++static int        s_bxf;         /* this batch filled s_bxverts */
+ 
+ static Nv2aVertex *backend_slot(void)
+ {
+@@ -2296,6 +2338,24 @@ static void backend_from_xf(const Nv2aVshOutput *v, Nv2aVertex *o)
+     o->v = v->tex[0][1] * sv;
+ }
+ 
++static void backend_texture(const Texture *t, Nv2aTexture *out)
++{
++    out->offset = t->offset;
++    out->width  = t->width;
++    out->height = t->height;
++    out->pitch  = t->pitch;
++    out->color  = t->color;
++    out->addr_u = t->addr_u;
++    out->addr_v = t->addr_v;
++    out->levels = tex_size_from_format(t->color) && t->levels ? t->levels : 1;
++    out->filter = t->filter;
++    out->palette = t->palette;
++    out->border = t->border;
++    out->border_color = t->border_color;
++    out->cube   = t->cube;
++    out->normalised = tex_size_from_format(t->color);
++}
++
+ /* `textured`: the batch carried texture coordinates, so the bound texture is
+  * part of it. */
+ static void backend_flush(int textured)
+@@ -2304,9 +2364,11 @@ static void backend_flush(int textured)
+     Nv2aRenderState rs;
+     Nv2aTexture tex;
+     Nv2aBatch batch;
++    int st;
+ 
+     if (!s_bcount)
+         return;
++    memset(&batch, 0, sizeof batch);
+     current_surface(&surf);
+     current_render_state(&rs);
+     batch.vertices = s_bverts;
+@@ -2314,18 +2376,31 @@ static void backend_flush(int textured)
+     batch.texture = NULL;
+     batch.state = &rs;
+     if (textured && s_gpu.texs[0].valid) {
+-        tex.offset = s_gpu.texs[0].offset;
+-        tex.width  = s_gpu.texs[0].width;
+-        tex.height = s_gpu.texs[0].height;
+-        tex.pitch  = s_gpu.texs[0].pitch;
+-        tex.color  = s_gpu.texs[0].color;
+-        tex.addr_u = s_gpu.texs[0].addr_u;
+-        tex.addr_v = s_gpu.texs[0].addr_v;
+-        tex.levels = s_gpu.texs[0].pitch ? 1 : s_gpu.texs[0].levels;
+-        tex.filter = s_gpu.texs[0].filter;
++        backend_texture(&s_gpu.texs[0], &tex);
+         batch.texture = &tex;
+     }
++    batch.xverts = s_bxf ? s_bxverts : NULL;
++    batch.rc = s_gpu.rc_seen ? &s_gpu.rc : NULL;
++    for (st = 0; st < 4; st++) {
++        backend_texture(&s_gpu.texs[st], &batch.stages[st]);
++        if (s_gpu.texs[st].valid)
++            batch.stage_valid |= 1u << st;
++    }
++    batch.clip_plane_mode = s_gpu.clip_plane_mode;
++    batch.fog_color = s_gpu.fog_color;
++    batch.shadow_func = s_reg[0x1E6C / 4] & 7;
++    batch.stage_input = s_reg[0x1E78 / 4];
++    for (st = 1; st < 4; st++) {                  /* SET_TEXTURE_SET_BUMP_ENV_MAT */
++        int j;
++        for (j = 0; j < 4; j++)
++            batch.bump_mat[st][j] = reg_f(0x1B28 + st * 0x40 + j * 4);
++    }
+     s_backend->draw(&surf, &batch);
++    /* shortcut: a back end does not count pixels, so a visibility test always
++     * answers "visible"; add an occlusion query when a title culls with it. */
++    if (s_gpu.zpass_enable)
++        s_gpu.zpass_count += s_bcount;
++    s_bxf = 0;
+     s_gpu.tris_drawn += s_bcount / 3;
+     s_bcount = 0;
+     note_drawn();
+@@ -3344,6 +3419,16 @@ static void raster_xf_triangle(const Nv2aVshOutput *va, const Nv2aVshOutput *vb,
+             backend_from_xf(va, &o[0]);
+             backend_from_xf(vb, &o[1]);
+             backend_from_xf(vc, &o[2]);
++            if (!s_bxverts)
++                s_bxverts = (Nv2aVshOutput *)malloc(NV_BACKEND_MAX_VERTS * sizeof *s_bxverts);
++            if (s_bxverts) {
++                for (k = 0; k < 3; k++) {
++                    Nv2aVshOutput *x = &s_bxverts[s_bcount + k];
++                    *x = *v[k];
++                    x->fog[0] = fog_factor(v[k]->fog[0]);
++                }
++                s_bxf = 1;
++            }
+             s_bcount += 3;
+         }
+         return;
+@@ -3385,10 +3470,14 @@ static void raster_xf_triangle(const Nv2aVshOutput *va, const Nv2aVshOutput *vb,
+     T.maxx = (int)ceilf (fmaxf(a[0], fmaxf(b[0], c[0])));
+     T.miny = (int)floorf(fminf(a[1], fminf(b[1], c[1])));
+     T.maxy = (int)ceilf (fmaxf(a[1], fmaxf(b[1], c[1])));
+-    if (T.minx < (int)s_gpu.clip_x) T.minx = (int)s_gpu.clip_x;
+-    if (T.miny < (int)s_gpu.clip_y) T.miny = (int)s_gpu.clip_y;
+-    if (T.maxx > (int)(s_gpu.clip_x + s_gpu.clip_w)) T.maxx = (int)(s_gpu.clip_x + s_gpu.clip_w);
+-    if (T.maxy > (int)(s_gpu.clip_y + s_gpu.clip_h)) T.maxy = (int)(s_gpu.clip_y + s_gpu.clip_h);
++    {
++        int wc[4];
++        window_clip(wc);
++        if (T.minx < wc[0]) T.minx = wc[0];
++        if (T.miny < wc[1]) T.miny = wc[1];
++        if (T.maxx > wc[2]) T.maxx = wc[2];
++        if (T.maxy > wc[3]) T.maxy = wc[3];
++    }
+     if (T.maxx > NV_ZBUF_W) T.maxx = NV_ZBUF_W;
+     if (T.maxy > NV_ZBUF_H) T.maxy = NV_ZBUF_H;
+     if (T.minx >= T.maxx || T.miny >= T.maxy) {
+@@ -3561,6 +3650,24 @@ static int batch_uses_program(void)
+     return (s_gpu.xf_mode & 3) == 2 && !no_vsh;
+ }
+ 
++static void xf_program_position(Nv2aVshOutput *out)
++{
++    /* oPos.w == 0 comes from a program that never divided by w: x, y and z
++     * are already surface units. The hardware draws such a vertex (xemu
++     * clamps w away from zero, in front of the eye), but raster_xf_clipped
++     * would count it behind the eye. w = 1 draws it at the same place and
++     * keeps 1/w finite. -0 stays behind the eye and is clipped, as on xemu.
++     * +inf is the reciprocal of a pre-transformed vertex's 0 RHW (2D quads,
++     * movies) and is drawn at w = 1 too; xemu clamps it to 2^64, the same
++     * result when a triangle's corners share one w. */
++    if ((out->pos[3] == 0.0f || isinf(out->pos[3])) && !signbit(out->pos[3]))
++        out->pos[3] = 1.0f;
++    /* The program's viewport is in logical pixels; the surface may be larger
++     * (anti-aliasing). */
++    out->pos[0] *= s_gpu.aa_sx;
++    out->pos[1] *= s_gpu.aa_sy;
++}
++
+ static int transform_vertex(uint32_t index, Nv2aVshOutput *out)
+ {
+     float in[NV2A_VSH_INPUTS][4];
+@@ -3583,20 +3690,58 @@ static int transform_vertex(uint32_t index, Nv2aVshOutput *out)
+     }
+     if (!nv2a_vsh_run((const float (*)[4])in, out))
+         return 0;
+-    /* oPos.w == 0 comes from a program that never divided by w: x, y and z
+-     * are already surface units. The hardware draws such a vertex (xemu
+-     * clamps w away from zero, in front of the eye), but raster_xf_clipped
+-     * would count it behind the eye. w = 1 draws it at the same place and
+-     * keeps 1/w finite. -0 stays behind the eye and is clipped, as on xemu.
+-     * +inf is the reciprocal of a pre-transformed vertex's 0 RHW (2D quads,
+-     * movies) and is drawn at w = 1 too; xemu clamps it to 2^64, the same
+-     * result when a triangle's corners share one w. */
+-    if ((out->pos[3] == 0.0f || isinf(out->pos[3])) && !signbit(out->pos[3]))
+-        out->pos[3] = 1.0f;
+-    /* The program's viewport is in logical pixels; the surface may be larger
+-     * (anti-aliasing). */
+-    out->pos[0] *= s_gpu.aa_sx;
+-    out->pos[1] *= s_gpu.aa_sy;
++    xf_program_position(out);
++    return 1;
++}
++
++/* The batch's vertices through the program, NV2A_VSH_LANES at a time; each
++ * index once, repeats copied. 0: the program needs transform_vertex. */
++static int transform_lanes(uint32_t n)
++{
++    static struct { uint32_t index, batch, slot; } seen[4096];
++    static uint32_t batch, same[NV_MAX_INDICES];
++    static float in[NV2A_VSH_INPUTS][4][NV2A_VSH_LANES];
++    Nv2aVshOutput *out[NV2A_VSH_LANES];
++    uint32_t i, a, k, l, inputs;
++    int lanes = 0;
++
++    if (!batch_uses_program() || !nv2a_vsh_lanes_usable(&inputs))
++        return 0;
++    for (a = 0; a < NV_VERTEX_ATTRS; a++)          /* see transform_vertex */
++        if ((inputs >> a & 1) && !s_gpu.attr[a].size)
++            for (k = 0; k < 4; k++)
++                for (l = 0; l < NV2A_VSH_LANES; l++)
++                    in[a][k][l] = s_gpu.imm_attr[a][k];
++    batch++;
++    for (i = 0; i < n; i++) {
++        uint32_t ix = s_gpu.idx[i], h = ix & 4095;
++
++        same[i] = i;
++        if (seen[h].batch == batch && seen[h].index == ix) {
++            same[i] = seen[h].slot;
++        } else {
++            seen[h].index = ix;
++            seen[h].batch = batch;
++            seen[h].slot = i;
++            for (a = 0; a < NV_VERTEX_ATTRS; a++) {
++                float v[4];
++                if (!(inputs >> a & 1) || !s_gpu.attr[a].size)
++                    continue;
++                fetch_attr(&s_gpu.attr[a], ix, v);
++                for (k = 0; k < 4; k++)
++                    in[a][k][lanes] = v[k];
++            }
++            out[lanes++] = &s_xf[i];
++        }
++        if (lanes == NV2A_VSH_LANES || (lanes && i + 1 == n)) {
++            nv2a_vsh_run_lanes((const float (*)[4][NV2A_VSH_LANES])in, out, lanes);
++            while (lanes)
++                xf_program_position(out[--lanes]);
++        }
++    }
++    for (i = 0; i < n; i++)
++        if (same[i] != i)
++            s_xf[i] = s_xf[same[i]];
+     return 1;
+ }
+ 
+@@ -3615,9 +3760,26 @@ static void raster_batch_program(void)
+ 
+     if (!s_xf && !(s_xf = (Nv2aVshOutput *)calloc(NV_MAX_INDICES, sizeof *s_xf)))
+         return;
+-    for (i = 0; i < n; i++)
+-        if (!transform_vertex(s_gpu.idx[i], &s_xf[i]))
+-            return;                                    /* no program loaded */
++    if (!transform_lanes(n)) {
++        /* Strips and lists name most vertices several times: run the program
++         * once per index and copy the rest. Not for a program that writes
++         * constants, whose runs are not independent. */
++        static struct { uint32_t index, batch, slot; } seen[4096];
++        static uint32_t batch;
++        batch++;
++        for (i = 0; i < n; i++) {
++            uint32_t ix = s_gpu.idx[i], h = ix & 4095;
++            if (seen[h].batch == batch && seen[h].index == ix && !nv2a_vsh_writes_constants()) {
++                s_xf[i] = s_xf[seen[h].slot];
++                continue;
++            }
++            if (!transform_vertex(ix, &s_xf[i]))
++                return;                                /* no program loaded */
++            seen[h].index = ix;
++            seen[h].batch = batch;
++            seen[h].slot = i;
++        }
++    }
+     xf_set_viewport();
+     {
+         const VertexAttr *tc = texcoord_attr();
+@@ -4923,8 +5085,11 @@ void nv2a_pb_exec_method(uint32_t subch, uint32_t method, uint32_t param)
+          * early. */
+         if (nv2a_pb_exec_flip_pacing()) {
+             extern int nv2a_pb_scan_in_call(void);
++            extern int nv2a_pb_dma_walk(void);
++            /* The DMA walk waits at the stall itself, so a CALL is no
++             * obstacle there. */
+             xbox_FlipHoldStall(&s_flip_hold, stall_vbl, stall_ns,
+-                               clock_ok && !nv2a_pb_scan_in_call());
++                               clock_ok && (nv2a_pb_dma_walk() || !nv2a_pb_scan_in_call()));
+         }
+         return;
+     }
+diff --git a/src/kernel/nv2a_pb_scan.c b/src/kernel/nv2a_pb_scan.c
+index a339477..0c55ef3 100644
+--- a/src/kernel/nv2a_pb_scan.c
++++ b/src/kernel/nv2a_pb_scan.c
+@@ -301,6 +301,47 @@ static uint32_t exec_run(uint32_t subch, uint32_t method, int noninc, const uint
+     return n;
+ }
+ 
++extern int  nv2a_pb_exec_flip_poll(void);
++extern void nv2a_pb_exec_walk_begin(void);
++extern void xbox_YieldHost(void);
++
++/* D3D's RunPushBuffer relies on its interrupt handler: a pushbuffer that may
++ * still be in flight cannot be patched by the CPU, so a software method
++ * (NO_OPERATION, code in the low five bits) asks for it when the GPU gets there.
++ * Without that the buffer keeps the jump back of its previous run, the walk
++ * lands in stale ring contents and the rest of the frame is lost.
++ *   3, 4  payload: physical address of { fixups, buffer, size, return }
++ *   3, A  the subroutine state is cleared: these buffers end in a jump
++ * shortcut: the codes are those of VEXX's XDK; read them from the title's
++ * handler before using this with another one. */
++static void pb_software_method(uint32_t param)
++{
++    uint8_t *mem = (uint8_t *)xbox_GetMemoryOffset();
++    uint32_t code = param & 0x1Fu, at = param >> 5;
++
++    if ((code == 3 || code == 4) && !(at & 3u) && at <= PB_RAM_BYTES - 16) {
++        const uint32_t *run = (const uint32_t *)(mem + (0x80000000u | at));
++        uint32_t fix = run[0], buf = run[1] & 0x0FFFFFFFu, size = run[2];
++
++        if (size <= PB_RAM_BYTES - 4 && buf <= PB_RAM_BYTES - 4 - size) {
++            /* fixups: { bytes, offset, data } until bytes is -1 */
++            while (fix) {
++                uint32_t n = *(const uint32_t *)(mem + fix), off;
++                if (n == 0xFFFFFFFFu)
++                    break;
++                off = *(const uint32_t *)(mem + fix + 4);
++                if (n > size || off > size - n)
++                    break;
++                memcpy(mem + (0x80000000u | (buf + off)), mem + fix + 8, n);
++                fix += 8 + n;
++            }
++            *(uint32_t *)(mem + (0x80000000u | (buf + size))) = (run[3] & 0x0FFFFFFFu) | 1u;
++        }
++    }
++    if (code == 3 || code == 0xA)
++        s_in_call = 0;
++}
++
+ /* Feed the parameters of the method in progress to the survey and the
+  * executor, up to PUT. */
+ static void pb_consume(const uint8_t *mem, uint32_t put, uint32_t *words)
+@@ -324,8 +365,20 @@ static void pb_consume(const uint8_t *mem, uint32_t put, uint32_t *words)
+         /* Same walk, two consumers: the survey counts, the executor
+          * acts. Keeping them on one decode means they can never
+          * disagree about what the stream said. */
+-        if (s_exec_enabled)
++        if (s_exec_enabled) {
+             exec_word(s_pend_subch, m, param);
++            if (m == 0x0100u && !s_pend_subch && param)
++                pb_software_method(param);
++            if (m == 0x0130u && !s_pend_subch) {
++                /* FLIP_STALL stops the GPU itself until the flip. Walking on
++                 * would run the next frames of this segment unpaced. */
++                while (nv2a_pb_exec_flip_poll()) {
++                    xbox_Nv2aAckBusyBits();
++                    xbox_YieldHost();
++                }
++                nv2a_pb_exec_walk_begin();
++            }
++        }
+         s_get = (s_get + 4) & PB_PHYS_MASK;
+         s_pend_i++;
+         s_pend_left--;
+diff --git a/src/kernel/nv2a_vsh_interp.c b/src/kernel/nv2a_vsh_interp.c
+index 7a90041..2e22f70 100644
+--- a/src/kernel/nv2a_vsh_interp.c
++++ b/src/kernel/nv2a_vsh_interp.c
+@@ -84,6 +84,7 @@ void nv2a_vsh_set_start_slot(uint32_t slot)
+     }
+ }
+ void nv2a_vsh_set_cxt_write(uint32_t enable) { s_cxt_write = enable; }
++int nv2a_vsh_writes_constants(void) { return s_cxt_write != 0; }
+ 
+ void nv2a_vsh_set_constant_load(uint32_t index)
+ {
+@@ -422,6 +423,7 @@ static DecIns   s_dec[NV2A_VSH_SLOTS];
+ static uint32_t s_dec_count;                /* decoded instructions */
+ static uint32_t s_dec_rev;
+ static int      s_dec_valid;
++static uint32_t s_dec_inputs;               /* bit k: the program reads v[k] */
+ 
+ static void dec_src(const uint32_t *ins, int which, DecSrc *d)
+ {
+@@ -476,6 +478,7 @@ static void dec_program(void)
+ {
+     uint32_t s, n = 0;
+ 
++    s_dec_inputs = 0;
+     for (s = s_start_slot; s < NV2A_VSH_SLOTS; s++) {
+         const uint32_t *ins = s_program[s];
+         DecIns *d = &s_dec[n++];
+@@ -500,8 +503,11 @@ static void dec_program(void)
+         d->from_ilu = (uint8_t)field(ins, 3, 2, 1);
+         d->final = (uint8_t)field(ins, 3, 0, 1);
+         d->reads = dec_reads(d->mac, d->ilu);
+-        for (k = 0; k < 3; k++)
++        for (k = 0; k < 3; k++) {
+             dec_src(ins, k, &d->src[k]);
++            if ((d->reads >> k & 1) && d->src[k].mux == DEC_INPUT)
++                s_dec_inputs |= 1u << d->src[k].idx;
++        }
+         if (d->final)
+             break;
+     }
+@@ -591,7 +597,7 @@ static int vsh_run_decoded(const float in[NV2A_VSH_INPUTS][4], Nv2aVshOutput *ou
+ 
+ static int vsh_run_fields(const float in[NV2A_VSH_INPUTS][4], Nv2aVshOutput *out);
+ 
+-int nv2a_vsh_run(const float in[NV2A_VSH_INPUTS][4], Nv2aVshOutput *out)
++static int vsh_mode(void)
+ {
+     static int mode = -1;            /* 0 fields, 1 decoded, 2 both, compared */
+ 
+@@ -604,6 +610,198 @@ int nv2a_vsh_run(const float in[NV2A_VSH_INPUTS][4], Nv2aVshOutput *out)
+         if (getenv("RECOMP_VSH_DUMP"))
+             mode = 0;
+     }
++    return mode;
++}
++
++/* ---- eight vertices at a time --------------------------------------------- *
++ *
++ * The decoded program again, but each instruction runs for LANES vertices
++ * before the next one is looked at: the decoding cost is shared and the inner
++ * loops become SIMD. Registers are [register][component][lane]. The arithmetic
++ * is run_mac/run_ilu's, operation for operation; RECOMP_VSH_CHECK=1 compares
++ * every lane with vsh_run_fields. Not for programs that write constants, whose
++ * vertices depend on each other. */
++#define LANES NV2A_VSH_LANES
++#define EACH_LANE for (l = 0; l < LANES; l++)
++
++int nv2a_vsh_lanes_usable(uint32_t *inputs)
++{
++    if (s_cxt_write || vsh_mode() == 0)
++        return 0;
++    if (!s_dec_valid || s_dec_rev != s_program_revision)
++        dec_program();
++    *inputs = s_dec_inputs;
++    return s_dec_count && s_dec[s_dec_count - 1].final;
++}
++
++static void soa_read(const DecSrc *d, const float in[NV2A_VSH_INPUTS][4][LANES],
++                     const float regs[13][4][LANES], const int a0[LANES],
++                     float tmp[4][LANES], const float *p[4])
++{
++    int k, l;
++
++    if (d->mux == DEC_CONST) {
++        for (k = 0; k < 4; k++) {
++            if (d->cptr) {
++                float f = d->cptr[d->sw[k]];
++                EACH_LANE tmp[k][l] = f;
++            } else {
++                EACH_LANE {
++                    int ci = (int)d->c + a0[l];
++                    tmp[k][l] = s_const[ci < 0 || ci >= NV2A_VSH_CONSTANTS ? 0 : ci][d->sw[k]];
++                }
++            }
++            p[k] = tmp[k];
++        }
++    } else {
++        for (k = 0; k < 4; k++)
++            p[k] = d->mux == DEC_TEMP ? regs[d->idx][d->sw[k]] : in[d->idx][d->sw[k]];
++    }
++    if (d->neg) {
++        for (k = 0; k < 4; k++) {
++            const float *s = p[k];
++            EACH_LANE tmp[k][l] = -s[l];
++            p[k] = tmp[k];
++        }
++    }
++}
++
++static void soa_mac(uint32_t op, const float *const a[4], const float *const b[4],
++                    const float *const c[4], int a0[LANES], float r[4][LANES])
++{
++    int k, l;
++
++    if (op >= 5 && op <= 7) {                     /* dp3, dph, dp4: one value */
++        EACH_LANE r[0][l] = a[0][l]*b[0][l] + a[1][l]*b[1][l] + a[2][l]*b[2][l];
++        if (op == 6) EACH_LANE r[0][l] = r[0][l] + b[3][l];
++        if (op == 7) EACH_LANE r[0][l] = r[0][l] + a[3][l]*b[3][l];
++        for (k = 1; k < 4; k++)
++            memcpy(r[k], r[0], sizeof r[k]);
++        return;
++    }
++    if (op == 8) {                                /* dst */
++        EACH_LANE {
++            r[0][l] = 1.0f; r[1][l] = a[1][l] * b[1][l];
++            r[2][l] = a[2][l]; r[3][l] = b[3][l];
++        }
++        return;
++    }
++    if (op == 13)                                 /* arl */
++        EACH_LANE a0[l] = (int)floorf(a[0][l] + 0.001f);
++    for (k = 0; k < 4; k++) {
++        const float *x = a[k], *y = b[k], *z = c[k];
++        float *o = r[k];
++        switch (op) {
++        case 2:  EACH_LANE o[l] = x[l] * y[l]; break;
++        case 3:  EACH_LANE o[l] = x[l] + z[l]; break;
++        case 4:  EACH_LANE o[l] = x[l] * y[l] + z[l]; break;
++        case 9:  EACH_LANE o[l] = x[l] < y[l] ? x[l] : y[l]; break;
++        case 10: EACH_LANE o[l] = x[l] >= y[l] ? x[l] : y[l]; break;
++        case 11: EACH_LANE o[l] = x[l] < y[l] ? 1.0f : 0.0f; break;
++        case 12: EACH_LANE o[l] = x[l] >= y[l] ? 1.0f : 0.0f; break;
++        default: EACH_LANE o[l] = x[l]; break;    /* mov, and as run_mac */
++        }
++    }
++}
++
++static void soa_ilu(uint32_t op, const float *const c[4], float r[4][LANES])
++{
++    int k, l;
++
++    EACH_LANE {
++        vec4 v = {{c[0][l], c[1][l], c[2][l], c[3][l]}};
++        v = run_ilu(op, v);
++        for (k = 0; k < 4; k++)
++            r[k][l] = v.v[k];
++    }
++}
++
++static void soa_write(float dst[4][LANES], const float src[4][LANES], uint32_t mask)
++{
++    int k;
++
++    for (k = 0; k < 4; k++)
++        if (mask & (8u >> k))
++            memcpy(dst[k], src[k], sizeof dst[k]);
++}
++
++void nv2a_vsh_run_lanes(const float in[NV2A_VSH_INPUTS][4][LANES],
++                        Nv2aVshOutput *const out[], int count)
++{
++    float regs[13][4][LANES], outregs[13][4][LANES];
++    int a0[LANES] = {0};
++    uint32_t i;
++    int k, l, r;
++
++    {
++        vec4 t[13];
++        float o[13][4];
++        vsh_init_regs(t, &t[12], o);
++        for (r = 0; r < 13; r++)
++            for (k = 0; k < 4; k++)
++                EACH_LANE { regs[r][k][l] = t[r].v[k]; outregs[r][k][l] = o[r][k]; }
++    }
++    for (i = 0; i < s_dec_count; i++) {
++        static const float zero[LANES];
++        const DecIns *d = &s_dec[i];
++        float tmp[3][4][LANES], mres[4][LANES], ires[4][LANES];
++        const float *p[3][4];
++
++        for (k = 0; k < 3; k++) {
++            if (d->reads >> k & 1)
++                soa_read(&d->src[k], in, regs, a0, tmp[k], p[k]);
++            else
++                p[k][0] = p[k][1] = p[k][2] = p[k][3] = zero;
++        }
++        if (d->mac)
++            soa_mac(d->mac, p[0], p[1], p[2], a0, mres);
++        else
++            memset(mres, 0, sizeof mres);
++        if (d->ilu)
++            soa_ilu(d->ilu, p[2], ires);
++        else
++            memset(ires, 0, sizeof ires);
++        if (d->mac_mask && d->mac_dst != DEC_NO_DST)
++            soa_write(regs[d->mac_dst], mres, d->mac_mask);
++        if (d->ilu_mask && d->ilu_dst != DEC_NO_DST)
++            soa_write(regs[d->ilu_dst], ires, d->ilu_mask);
++        if (d->omask && d->to_o && d->oaddr < 13)
++            soa_write(d->oaddr ? outregs[d->oaddr] : regs[12],
++                      d->from_ilu ? ires : mres, d->omask);
++    }
++    for (l = 0; l < count; l++) {
++        vec4 opos;
++        float o[13][4];
++        for (k = 0; k < 4; k++) {
++            opos.v[k] = regs[12][k][l];
++            for (r = 3; r < 13; r++)
++                o[r][k] = outregs[r][k][l];
++        }
++        vsh_finish(out[l], &opos, o);
++        if (vsh_mode() == 2) {
++            static unsigned long long checked;
++            static unsigned told;
++            float one[NV2A_VSH_INPUTS][4];
++            Nv2aVshOutput ref;
++            for (r = 0; r < NV2A_VSH_INPUTS; r++)
++                for (k = 0; k < 4; k++)
++                    one[r][k] = in[r][k][l];
++            vsh_run_fields((const float (*)[4])one, &ref);
++            if (memcmp(&ref, out[l], sizeof ref) != 0 && told++ < 16)
++                fprintf(stderr, "[VSH-CHECK] lane run differs: pos %g %g %g %g vs %g %g %g %g\n",
++                        ref.pos[0], ref.pos[1], ref.pos[2], ref.pos[3],
++                        out[l]->pos[0], out[l]->pos[1], out[l]->pos[2], out[l]->pos[3]);
++            checked++;
++            if ((checked & (checked - 1)) == 0 && checked >= 1024)
++                fprintf(stderr, "[VSH-CHECK] %llu lane runs checked, %u differ\n", checked, told);
++        }
++    }
++}
++
++int nv2a_vsh_run(const float in[NV2A_VSH_INPUTS][4], Nv2aVshOutput *out)
++{
++    int mode = vsh_mode();
++
+     if (mode == 1)
+         return vsh_run_decoded(in, out);
+     if (mode == 2 && !s_cxt_write) {
+diff --git a/src/kernel/nv2a_vsh_interp.h b/src/kernel/nv2a_vsh_interp.h
+index bacf505..a0d4038 100644
+--- a/src/kernel/nv2a_vsh_interp.h
++++ b/src/kernel/nv2a_vsh_interp.h
+@@ -43,6 +43,7 @@ void nv2a_vsh_set_start_slot(uint32_t slot);          /* _PROGRAM_START     */
+ void nv2a_vsh_set_constant_load(uint32_t index);      /* _CONSTANT_LOAD     */
+ void nv2a_vsh_constant_word(uint32_t word);           /* _CONSTANT(i)       */
+ void nv2a_vsh_set_cxt_write(uint32_t enable);         /* _CXT_WRITE_EN      */
++int  nv2a_vsh_writes_constants(void);
+ 
+ /* Run the program from the start slot on one vertex. Inputs are the ten
+  * attribute values as floats. Returns 0 if there is no program to run (no
+@@ -50,6 +51,14 @@ void nv2a_vsh_set_cxt_write(uint32_t enable);         /* _CXT_WRITE_EN      */
+  * transform this batch" rather than drawing garbage. */
+ int  nv2a_vsh_run(const float in[NV2A_VSH_INPUTS][4], Nv2aVshOutput *out);
+ 
++/* The same for up to NV2A_VSH_LANES vertices, inputs as [attribute][component]
++ * [lane]. Only after nv2a_vsh_lanes_usable said yes for the loaded program; it
++ * also says which attributes the program reads (bit k: v[k]). */
++#define NV2A_VSH_LANES 8
++int  nv2a_vsh_lanes_usable(uint32_t *inputs);
++void nv2a_vsh_run_lanes(const float in[NV2A_VSH_INPUTS][4][NV2A_VSH_LANES],
++                        Nv2aVshOutput *const out[], int count);
++
+ /* The RCC instruction's result for x: 1/x, its size clamped to the range
+  * the NV2A gives. The fixed-function transform divides by w with it. */
+ float nv2a_vsh_rcc(float x);
+diff --git a/src/kernel/xbox_memory_layout.c b/src/kernel/xbox_memory_layout.c
+index 36739a1..2f4f489 100644
+--- a/src/kernel/xbox_memory_layout.c
++++ b/src/kernel/xbox_memory_layout.c
+@@ -1724,6 +1724,9 @@ int xbox_Nv2aPgraphRaise(uint32_t trapped_addr, uint32_t data)
+ int xbox_Nv2aPgraphWaitAck(uint32_t timeout_ms) { (void)timeout_ms; return 1; }
+ #endif
+ 
++/* For the pushbuffer walk, which has no platform headers. */
++void xbox_YieldHost(void) { Sleep(0); }
++
+ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
+ {
+     volatile uint32_t *regs = (volatile uint32_t *)param;
+diff --git a/src/video/fb_present.c b/src/video/fb_present.c
+index cee70c0..1cbd14f 100644
+--- a/src/video/fb_present.c
++++ b/src/video/fb_present.c
+@@ -531,7 +531,8 @@ static DWORD WINAPI fb_thread(LPVOID unused)
+                 break;
+         }
+         hwnd = CreateWindowExA(0, "XboxRecompFramebuffer", "Xbox Recomp - Framebuffer",
+-                               WS_OVERLAPPEDWINDOW | WS_VISIBLE,
++                               WS_OVERLAPPEDWINDOW
++                               | (getenv("RECOMP_WINDOW_HIDDEN") ? 0 : WS_VISIBLE),  /* test runs */
+                                work.left + ((work.right - work.left) - (r.right - r.left)) / 2,
+                                work.top + ((work.bottom - work.top) - (r.bottom - r.top)) / 2,
+                                r.right - r.left, r.bottom - r.top,
+@@ -619,9 +620,8 @@ static DWORD WINAPI fb_thread(LPVOID unused)
+             if (now - t0 >= 1000) {
+                 LONG f = s_flips;
+                 wchar_t tb[128];
+-                _snwprintf(tb, 127, L"%ls | FPS: %.1f | draws: %ld", s_title,
+-                           t0 ? (f - f0) * 1000.0 / (now - t0) : 0.0,
+-                           (long)s_frame_draws);
++                _snwprintf(tb, 127, L"%ls | FPS: %.0f", s_title,
++                           t0 ? (f - f0) * 1000.0 / (now - t0) : 0.0);
+                 tb[127] = 0;
+                 SetWindowTextW(hwnd, tb);
+                 t0 = now; f0 = f;

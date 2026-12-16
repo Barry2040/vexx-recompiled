@@ -1,0 +1,18 @@
+*.iso
+*.xbe
+/.venv/
+/build*/
+/game/
+/generated/
+/logs/
+/src/recomp/gen/
+/toolchain/
+/xbox_kernel.log
+/xboxrecomp/
+__pycache__/
+/dist/
+/saves/
+/launcher.ini
+/version.txt
+/VEXX Launcher.exe
+/vexx.log
