@@ -77,6 +77,7 @@ Die ISO bleibt unverändert und wird nirgendwohin gesendet. Zum Entfernen einfac
 | Timberdale | ✅ draußen, ein Kampf und ein Wraithheart – übrige Herzen offen |
 | Rift Hub, Speichern und Laden | ✅ getestet |
 | Tastatur | ✅ getestet |
+| Xbox-Controller | 🔶 nur mit simulierten Eingaben, nicht mit einem echten Gerät |
 | Ton | 🔶 nur gemessen (keine Aussetzer, kein Übersteuern) |
 | Spätere Welten | ⬜ ungetestet |
 | Langsamere PCs | ⬜ ungetestet |
