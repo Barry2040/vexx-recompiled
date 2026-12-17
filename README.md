@@ -30,10 +30,12 @@
 | | |
 |---|---|
 | 🚀 **Launcher** | ISO auswählen, warten, spielen. Compiler und Werkzeuge lädt er beim ersten Mal selbst und prüft sie per SHA-256 |
-| 🎨 **Grafik** | Eigener Direct3D-11-Renderer, Fenster oder Vollbild (F11) |
-| ⚡ **Tempo** | 60 FPS, auch im offenen Level Timberdale (gemessen auf einem PC) |
+| 🎨 **Grafik** | 480p bis 4K, wirklich so fein gezeichnet und nicht nur vergrößert. Auf Wunsch Breitbild 16:9 mit mehr Sicht zur Seite und bis zu 16-fach schärfere Texturen. Eigener Direct3D-11-Renderer, Fenster oder Vollbild (F11) |
+| 🧭 **Menü im Spiel** | `F1` öffnet es jederzeit: Spielstände, Grafik und Mods. Grafik ändert sich sofort, ohne Neustart |
+| ⚡ **Tempo** | 60 FPS, in Full HD im offenen Level Timberdale und in 4K in der Haupthalle (gemessen auf einem PC) |
 | 🎮 **Steuerung** | Xbox-Controller oder Tastatur |
-| 💾 **Spielstände** | Speichern und Laden wie auf der Konsole, abgelegt im Ordner `saves` |
+| 💾 **Spielstände** | Wie auf der Konsole, dazu an jeder Stelle: `F5` speichert schnell, `F9` lädt, im Menü gibt es fünf weitere Plätze mit Vorschaubild. Alles liegt im Ordner `saves` |
+| 🧩 **Mods** | Unverwundbar, unendlich Leben, volle Kraft und Spieltempo von 50 bis 200 %. Im Menü jederzeit an- und ausschaltbar; beim Beenden gehen alle aus |
 | 🌐 **Sprachen** | Im Spiel Englisch, Deutsch, Französisch, Spanisch, Italienisch und Portugiesisch; Launcher auf Deutsch und Englisch |
 
 ## 🚀 Loslegen
@@ -53,6 +55,12 @@ Die ISO bleibt unverändert und wird nirgendwohin gesendet. Zum Entfernen einfac
 > [!NOTE]
 > Die exe ist nicht signiert. Windows SmartScreen oder ein Virenscanner kann deshalb beim ersten Start warnen.
 
+> [!NOTE]
+> Ab Werk bleibt das Bild im Format 4:3 wie auf der Xbox. Breitbild schaltest du mit `F1` unter „Grafik“ ein. Dabei siehst du mehr von der Spielwelt; Anzeigen und Menüs des Spiels werden in die Breite gezogen. Filme bleiben 4:3.
+
+> [!NOTE]
+> Schnellspeicher und Plätze gehören zu der Version, mit der sie gemacht wurden. Eine neue Version kann sie ablehnen, die normalen Spielstände des Spiels bleiben gültig. Speichere deshalb vor einem Update auch im Spiel.
+
 > [!TIP]
 > Das Tutorial speichert nicht, das ist im Original so angelegt. Der erste Spielstand entsteht nach dem ersten Wraithheart danach.
 
@@ -66,6 +74,8 @@ Die ISO bleibt unverändert und wird nirgendwohin gesendet. Zum Entfernen einfac
 | Schultertasten | `1` `3` |
 | Weiß, Schwarz | `Q` `E` |
 | Start, Back | `Enter` `Rücktaste` |
+| Menü: Spielstände, Grafik, Mods | `F1` (Controller: beide Sticks drücken) |
+| Schnell speichern, laden | `F5` `F9` |
 | Vollbild | `F11` |
 
 ## 📋 Stand
@@ -76,6 +86,10 @@ Die ISO bleibt unverändert und wird nirgendwohin gesendet. Zum Entfernen einfac
 | Tutorial-Level | ✅ bis zum Ende gespielt |
 | Timberdale | ✅ draußen, ein Kampf und ein Wraithheart – übrige Herzen offen |
 | Rift Hub, Speichern und Laden | ✅ getestet |
+| Schnellspeicher und Plätze | ✅ Haupthalle, Timberdale, dazwischen, aus dem Titelbild und zehnmal hintereinander |
+| Breitbild | ✅ Titelmenü, Haupthalle, Timberdale, Pausenmenü, Inventar |
+| Mods | ✅ Leben, Kraft und Tempo, mehrfach an und aus – 🔶 Unverwundbar schaltet, im Kampf aber noch nicht erprobt |
+| Menü mit Maus oder Controller | ⬜ ungetestet, mit Tastatur getestet |
 | Tastatur | ✅ getestet |
 | Xbox-Controller | 🔶 nur mit simulierten Eingaben, nicht mit einem echten Gerät |
 | Ton | 🔶 nur gemessen (keine Aussetzer, kein Übersteuern) |
@@ -96,7 +110,7 @@ Der Scherbenzähler wurde beim Testen in beiden Levels auf 98 gesetzt und Timber
 | Ordner | Inhalt |
 |---|---|
 | [`launcher/`](launcher) | Launcher (C#, WPF) und sein selbst gezeichnetes Hintergrundbild |
-| [`src/`](src) | Programmstart, Direct3D-11-Renderer und von Hand ersetzte Funktionen |
+| [`src/`](src) | Programmstart, Direct3D-11-Renderer, Menü, Speicherplätze und von Hand ersetzte Funktionen |
 | [`patches/`](patches) | Änderungen an xboxrecomp, z. B. schnellere Vertex-Programme |
 | [`tools/`](tools) | Einrichtung aus der ISO, Paketbau, Profiler |
 | [`config/`](config) | Einsprungadressen, die die Analyse allein nicht findet |

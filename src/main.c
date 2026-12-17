@@ -30,6 +30,8 @@
  *   Kernel imports: ??
  */
 
+#undef _WIN32_WINNT
+#define _WIN32_WINNT 0x0A00   /* SetProcessDpiAwarenessContext */
 #include <windows.h>
 #include <dbghelp.h>
 #include <stdio.h>
@@ -301,6 +303,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     (void)lpCmdLine;
     (void)nCmdShow;
 
+    /* Real pixels: otherwise Windows scales the window up from fewer. */
+    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+
     /* Runtime switches VEXX needs. Anything set in the environment wins. */
     {
         static const char *const defaults[][2] = {
@@ -309,6 +314,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
             {"RECOMP_VBLANK", "paced"},
             {"RECOMP_FLIP_PACING", "1"},
             {"RECOMP_FB_WINDOW", "1"},
+            {"RECOMP_WINDOW_SCALE", "4"},  /* at most; made smaller until it fits */
             {"RECOMP_TITLE_KEVENTS", "1"},
             {"RECOMP_AC97_READY", "1"},    /* sound */
             {"RECOMP_USB", "1"},           /* controller */

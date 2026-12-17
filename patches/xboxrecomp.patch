@@ -1,3 +1,195 @@
+diff --git a/src/apu/apu_core.c b/src/apu/apu_core.c
+index e54497f..7da0595 100644
+--- a/src/apu/apu_core.c
++++ b/src/apu/apu_core.c
+@@ -196,6 +196,7 @@ static int apu_mmio_trace(void)
+  * pci_irq_assert, which is an empty stub here, so DirectSound's service
+  * routine never ran and no voice completion ever reached it. */
+ static volatile LONG s_irq_line;
++static uint32_t *s_irq_tib;     /* the frame thread's g_fs_base, once it has one */
+ 
+ /* FETINTSTS is not derived from FECTL here. It is latched once, where the
+  * front end traps (fe_method), and an ISTS write clears it like any other
+@@ -332,6 +333,7 @@ static void apu_deliver_irq(MCPXAPUState *d)
+         if (!tib)
+             return;
+         g_fs_base = tib;
++        s_irq_tib = &g_fs_base;
+         tib_ready = 1;
+     }
+ 
+@@ -1925,3 +1927,52 @@ static void mixer_render(int16_t frame_buf[][2], int num_samples)
+     }
+     LeaveCriticalSection(&g_mixer_cs);
+ }
++
++/* Save states: stop the sound between two frames, and everything it knows
++ * about the title's voices.
++ * shortcut: the filters and the DSPs' delay lines are not kept, so a loaded
++ * state starts without the reverb that was ringing. */
++void mcpx_apu_hold(int on)
++{
++    if (!g_state)
++        return;
++    if (on)
++        qemu_mutex_lock(&g_state->lock);
++    else
++        qemu_mutex_unlock(&g_state->lock);
++}
++
++void mcpx_apu_state_walk(void (*io)(void *p, size_t n))
++{
++    extern void mcpx_apu_vp_state_walk(void (*)(void *, size_t));
++    MCPXAPUState *d = g_state;
++    uint32_t tib = s_irq_tib ? *s_irq_tib : 0;
++    LONG line = s_irq_line;
++    int i;
++
++    if (!d)
++        return;
++    io(d->regs, sizeof d->regs);
++    io(&d->vp.ssl_base_page, sizeof d->vp.ssl_base_page);
++    io(d->vp.ssl, sizeof d->vp.ssl);
++    io(&d->vp.hrtf_headroom, sizeof d->vp.hrtf_headroom);
++    io(d->vp.hrtf_submix, sizeof d->vp.hrtf_submix);
++    io(d->vp.submix_headroom, sizeof d->vp.submix_headroom);
++    io((void *)d->vp.voice_locked, sizeof d->vp.voice_locked);
++    io(&d->vp.hrtf, sizeof d->vp.hrtf);
++    io(&d->vp.inbuf_sge_handle, sizeof d->vp.inbuf_sge_handle);
++    io(&d->vp.outbuf_sge_handle, sizeof d->vp.outbuf_sge_handle);
++    io(d->gp.regs, sizeof d->gp.regs);
++    io(d->ep.regs, sizeof d->ep.regs);
++    io(&d->sample_count, sizeof d->sample_count);
++    io(&line, sizeof line);
++    s_irq_line = line;
++    io(&tib, sizeof tib);
++    if (s_irq_tib && tib)
++        *s_irq_tib = tib;
++    for (i = 0; i < MCPX_HW_MAX_VOICES; i++) {
++        d->vp.filters[i].rs_have = 0;
++        d->vp.filters[i].gain_valid = false;
++    }
++    mcpx_apu_vp_state_walk(io);
++}
+diff --git a/src/apu/apu_vp.c b/src/apu/apu_vp.c
+index 2f74341..a0a3c54 100644
+--- a/src/apu/apu_vp.c
++++ b/src/apu/apu_vp.c
+@@ -1973,3 +1973,9 @@ void mcpx_apu_vp_reset(MCPXAPUState *d)
+         hrtf_filter_init(&d->vp.filters[v].hrtf);
+     }
+ }
++
++void mcpx_apu_vp_state_walk(void (*io)(void *p, size_t n))
++{
++    io(s_feq, sizeof s_feq);
++    io(&s_feq_n, sizeof s_feq_n);
++}
+diff --git a/src/kernel/kernel_bridge.c b/src/kernel/kernel_bridge.c
+index 2c61727..503da9b 100644
+--- a/src/kernel/kernel_bridge.c
++++ b/src/kernel/kernel_bridge.c
+@@ -3687,6 +3687,7 @@ typedef struct {
+ static XboxTimer g_timers[XBOX_MAX_TIMERS];
+ static CRITICAL_SECTION g_timer_lock;
+ static int g_timer_started;
++static uint32_t *g_timer_tib;       /* the timer thread's g_fs_base */
+ 
+ /* Whether the timer thread runs the paced loop below (kernel_timer_loop_ns):
+  * only for what needs it, the 60 Hz vblank (RECOMP_VBLANK=paced) and the
+@@ -3847,6 +3848,7 @@ static DWORD WINAPI kernel_timer_thread(LPVOID unused)
+             return 0;
+         }
+         g_fs_base = tib;
++        g_timer_tib = &g_fs_base;
+     }
+ 
+     if (!kernel_timer_paced()) {
+@@ -11321,3 +11323,61 @@ void xbox_kernel_bridge_init(void)
+             KERNEL_VA_BASE, KERNEL_VA_BASE + (resolved - 1) * 4);
+ 
+ }
++
++/* Save states: the kernel's own tables. Call with the one-CPU gate held. Host
++ * handles are not bytes to copy: xbox_KernelStateHandles gives the caller the
++ * tables to rebuild them in. */
++void xbox_KernelStateWalk(void (*io)(void *p, size_t n))
++{
++    uint32_t tib = g_timer_tib ? *g_timer_tib : 0;
++    long long now;
++    int i;
++
++    io(s_thobj_va, sizeof s_thobj_va);
++    io(s_thobj_refs, sizeof s_thobj_refs);
++    io(&s_thobj_count, sizeof s_thobj_count);
++    io(s_token_thobj, sizeof s_token_thobj);
++    io(&g_thread_obj_va, sizeof g_thread_obj_va);
++
++    dpc_lock();
++    io(g_dpc_queue, sizeof g_dpc_queue);
++    io((void *)&g_dpc_head, sizeof g_dpc_head);
++    io((void *)&g_dpc_tail, sizeof g_dpc_tail);
++    LeaveCriticalSection(&g_dpc_lock);
++
++    if (g_timer_started)
++        EnterCriticalSection(&g_timer_lock);
++    now = kernel_timer_clock_ms();
++    for (i = 0; i < XBOX_MAX_TIMERS; i++) {         /* due times from now */
++        XboxTimer t = g_timers[i];
++        t.due_ms -= now;
++        io(&t, sizeof t);
++        t.due_ms += now;
++        g_timers[i] = t;
++    }
++    if (g_timer_started)
++        LeaveCriticalSection(&g_timer_lock);
++
++    io(&tib, sizeof tib);
++    if (g_timer_tib)
++        *g_timer_tib = tib;
++}
++
++/* Requests waiting for this thread to be told: nothing a state can hold. */
++int xbox_KernelStateBusy(void)
++{
++    return g_io_apc_count != 0;
++}
++
++typedef struct { uint32_t guest_va; HANDLE host_handle; uint32_t in_use; } XboxStateEvent;
++typedef char ke_slot_matches[sizeof(XboxStateEvent) == sizeof(KE_SHADOW_SLOT) ? 1 : -1];
++
++void xbox_KernelStateHandles(HANDLE **table, int *table_n, XboxStateEvent **events,
++                             int *events_n, uint32_t **events_top)
++{
++    *table = s_handle_table;
++    *table_n = BRIDGE_HANDLE_MAX;
++    *events = (XboxStateEvent *)g_ke_shadow;
++    *events_n = KE_SHADOW_SIZE;
++    *events_top = &g_ke_shadow_top;
++}
+diff --git a/src/kernel/kernel_hal.c b/src/kernel/kernel_hal.c
+index 38aeeaf..b7e4ffa 100644
+--- a/src/kernel/kernel_hal.c
++++ b/src/kernel/kernel_hal.c
+@@ -1774,6 +1774,9 @@ ULONGLONG __stdcall xbox_KeQueryInterruptTime(void)
+  * ========================================================================= */
+ #define XBOX_TSC_HZ 733333333ull
+ 
++/* Added to the counter: time the title must not notice (save states). */
++uint64_t g_xbox_tsc_shift;
++
+ uint64_t xbox_ReadTimeStampCounter(void)
+ {
+     static LARGE_INTEGER freq;
+@@ -1795,7 +1798,7 @@ uint64_t xbox_ReadTimeStampCounter(void)
+         uint64_t secs = ticks / (uint64_t)freq.QuadPart;
+         uint64_t rem  = ticks % (uint64_t)freq.QuadPart;
+         return secs * XBOX_TSC_HZ
+-             + (rem * XBOX_TSC_HZ) / (uint64_t)freq.QuadPart;
++             + (rem * XBOX_TSC_HZ) / (uint64_t)freq.QuadPart + g_xbox_tsc_shift;
+     }
+ }
+ 
 diff --git a/src/kernel/kernel_xbox.c b/src/kernel/kernel_xbox.c
 index c2aece7..c4bd191 100644
 --- a/src/kernel/kernel_xbox.c
@@ -117,7 +309,7 @@ index 87788ed..4a69fe0 100644
  
  typedef struct {
 diff --git a/src/kernel/nv2a_pb_exec.c b/src/kernel/nv2a_pb_exec.c
-index fa82d87..22828d9 100644
+index fa82d87..e5f8826 100644
 --- a/src/kernel/nv2a_pb_exec.c
 +++ b/src/kernel/nv2a_pb_exec.c
 @@ -806,6 +806,31 @@ static void current_surface(Nv2aSurface *out)
@@ -476,6 +668,23 @@ index fa82d87..22828d9 100644
          }
          return;
      }
+@@ -5352,3 +5517,16 @@ void nv2a_pb_exec_report(void)
+         s_unhandled_slot[(s_unhandled[i].method & 0x1FFC) / 4] = (uint16_t)(i + 1);
+     fflush(stderr);
+ }
++
++/* Save states: the GPU's registers. Call with the walker held. */
++void nv2a_pb_exec_state_walk(void (*io)(void *p, size_t n))
++{
++    extern void nv2a_vsh_state_walk(void (*)(void *, size_t));
++
++    io(&s_gpu, sizeof s_gpu);
++    io(s_reg, sizeof s_reg);
++    io(s_tex_reg, sizeof s_tex_reg);
++    io(s_tex_set, sizeof s_tex_set);
++    io(&s_sem_va, sizeof s_sem_va);
++    nv2a_vsh_state_walk(io);
++}
 diff --git a/src/kernel/nv2a_pb_scan.c b/src/kernel/nv2a_pb_scan.c
 index a339477..0c55ef3 100644
 --- a/src/kernel/nv2a_pb_scan.c
@@ -551,7 +760,7 @@ index a339477..0c55ef3 100644
          s_pend_i++;
          s_pend_left--;
 diff --git a/src/kernel/nv2a_vsh_interp.c b/src/kernel/nv2a_vsh_interp.c
-index 7a90041..2e22f70 100644
+index 7a90041..38f3c9c 100644
 --- a/src/kernel/nv2a_vsh_interp.c
 +++ b/src/kernel/nv2a_vsh_interp.c
 @@ -84,6 +84,7 @@ void nv2a_vsh_set_start_slot(uint32_t slot)
@@ -799,6 +1008,24 @@ index 7a90041..2e22f70 100644
      if (mode == 1)
          return vsh_run_decoded(in, out);
      if (mode == 2 && !s_cxt_write) {
+@@ -711,3 +909,17 @@ static int vsh_run_fields(const float in[NV2A_VSH_INPUTS][4], Nv2aVshOutput *out
+     }
+     return 0;
+ }
++
++void nv2a_vsh_state_walk(void (*io)(void *p, size_t n))
++{
++    io(s_program, sizeof s_program);
++    io(s_const, sizeof s_const);
++    io(&s_load_slot, sizeof s_load_slot);
++    io(&s_load_word, sizeof s_load_word);
++    io(&s_start_slot, sizeof s_start_slot);
++    io(&s_const_load, sizeof s_const_load);
++    io(&s_const_word, sizeof s_const_word);
++    io(&s_cxt_write, sizeof s_cxt_write);
++    s_program_revision++;       /* decode again */
++    s_dec_valid = 0;
++}
 diff --git a/src/kernel/nv2a_vsh_interp.h b/src/kernel/nv2a_vsh_interp.h
 index bacf505..a0d4038 100644
 --- a/src/kernel/nv2a_vsh_interp.h
@@ -827,24 +1054,228 @@ index bacf505..a0d4038 100644
   * the NV2A gives. The fixed-function transform divides by w with it. */
  float nv2a_vsh_rcc(float x);
 diff --git a/src/kernel/xbox_memory_layout.c b/src/kernel/xbox_memory_layout.c
-index 36739a1..2f4f489 100644
+index 36739a1..3abc4e6 100644
 --- a/src/kernel/xbox_memory_layout.c
 +++ b/src/kernel/xbox_memory_layout.c
-@@ -1724,6 +1724,9 @@ int xbox_Nv2aPgraphRaise(uint32_t trapped_addr, uint32_t data)
+@@ -1724,6 +1724,30 @@ int xbox_Nv2aPgraphRaise(uint32_t trapped_addr, uint32_t data)
  int xbox_Nv2aPgraphWaitAck(uint32_t timeout_ms) { (void)timeout_ms; return 1; }
  #endif
  
 +/* For the pushbuffer walk, which has no platform headers. */
 +void xbox_YieldHost(void) { Sleep(0); }
 +
++/* Save states stop this thread when the GPU has run everything it was given.
++ * Returns 0 if that did not happen within two seconds. */
++static volatile LONG g_nv2a_hold, g_nv2a_held;
++
++int xbox_Nv2aHold(int on)
++{
++    int ms;
++
++    InterlockedExchange(&g_nv2a_hold, on);
++    for (ms = 0; g_nv2a_held != on; ms++) {
++        if (ms > 2000)
++            return 0;
++        Sleep(1);
++    }
++    return 1;
++}
++
++/* Added to the host's tick count, so a loaded state's clock goes on from when
++ * it was saved. */
++uint32_t g_xbox_tick_shift;
++
  static DWORD WINAPI nv2a_ack_thread(LPVOID param)
  {
      volatile uint32_t *regs = (volatile uint32_t *)param;
+@@ -1741,6 +1765,12 @@ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
+          * flips paces only the last. */
+         extern int nv2a_pb_exec_flip_poll(void);
+         int flip_held = nv2a_pb_exec_flip_poll();
++        while (g_nv2a_hold && !flip_held
++               && regs[NV2A_USER_DMA_PUT / 4] == regs[NV2A_USER_DMA_GET / 4]) {
++            g_nv2a_held = 1;
++            Sleep(1);
++        }
++        g_nv2a_held = 0;
+         nv2a_ack_busy_bits(flip_held);
+         for (size_t i = 0; i < sizeof(NV2A_IDLE) / sizeof(NV2A_IDLE[0]); i++) {
+             volatile uint32_t *r =
+@@ -1922,7 +1952,7 @@ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
+          * hardware whether or not anyone is asleep. GetTickCount() shares the
+          * millisecond unit, so the rate matches. */
+         *(volatile uint32_t *)((uintptr_t)(XBOX_KERNEL_DATA_BASE + KDATA_TICK_COUNT)
+-                               + g_memory_offset) = GetTickCount();
++                               + g_memory_offset) = GetTickCount() + g_xbox_tick_shift;
+ 
+         Sleep(0);  /* yield; the waiter is spinning on another core */
+     }
+@@ -5094,3 +5124,38 @@ HANDLE xbox_GetMappingHandle(void)
+ {
+     return g_mapping_handle;
+ }
++
++/* Save states: the guest's memory and what the allocators know about it. The
++ * title and every thread that touches guest memory must be stopped. */
++void xbox_MemoryStateWalk(void (*io)(void *p, size_t n))
++{
++    io(g_memory_base, g_xbox_total_ram);
++    io(g_contig_memory, XBOX_CONTIG_SIZE);
++    io(g_nv2a_memory, XBOX_NV2A_SIZE);
++    io(g_heap_blocks, sizeof g_heap_blocks);
++    io(&g_heap_block_count, sizeof g_heap_block_count);
++    io(&g_heap_next, sizeof g_heap_next);
++    io(&g_reserve_next, sizeof g_reserve_next);
++    io(&g_thread_stacks_used, sizeof g_thread_stacks_used);
++    io(g_contig_used, sizeof g_contig_used);
++    io(g_contig_len, sizeof g_contig_len);
++    io(&g_contig_pages_in_use, sizeof g_contig_pages_in_use);
++    io(&g_contig_high, sizeof g_contig_high);
++    io(&g_contig_first_free, sizeof g_contig_first_free);
++    io((void *)g_phys_ram_named, sizeof g_phys_ram_named);
++}
++
++/* The calling thread's guest registers. */
++void xbox_RegisterStateWalk(void (*io)(void *p, size_t n))
++{
++#define IO(x) io(&(x), sizeof(x))
++    IO(g_fs_base); IO(g_eax); IO(g_ecx); IO(g_edx); IO(g_esp);
++    IO(g_ebx); IO(g_esi); IO(g_edi); IO(g_ebp); IO(g_seh_ebp);
++    IO(g_fp_stack); IO(g_fp_top); IO(g_fp_control_word); IO(g_mxcsr);
++    IO(g_fp_cmp); IO(g_fp_cc); IO(g_df); IO(g_eflags);
++    IO(g_mm0); IO(g_mm1); IO(g_mm2); IO(g_mm3);
++    IO(g_mm4); IO(g_mm5); IO(g_mm6); IO(g_mm7);
++    IO(g_xmm0); IO(g_xmm1); IO(g_xmm2); IO(g_xmm3);
++    IO(g_xmm4); IO(g_xmm5); IO(g_xmm6); IO(g_xmm7);
++#undef IO
++}
+diff --git a/src/usb/ohci.c b/src/usb/ohci.c
+index 94c6b17..ba503bb 100644
+--- a/src/usb/ohci.c
++++ b/src/usb/ohci.c
+@@ -1062,6 +1062,44 @@ static void ohci_reset(OhciController *hc, uint32_t base, int index)
+  * the interrupt it has been waiting for. Repeat delivery and the transfer
+  * lists come after that answer, not before it.
+  */
++/* Save states stop this thread between two passes, when it holds no copy of
++ * guest data. Returns 0 if it did not stop (or go on) within a second. */
++static volatile LONG s_hold, s_held, s_thread_up;
++static uint32_t *s_thread_tib;
++
++int xbox_OhciHold(int on)
++{
++    int ms;
++
++    InterlockedExchange(&s_hold, on);
++    for (ms = 0; s_thread_up && s_held != on; ms++) {
++        if (ms > 1000)
++            return 0;
++        Sleep(1);
++    }
++    return 1;
++}
++
++/* Everything the title's driver and the modelled devices remember. Call while
++ * held; io saves or loads the bytes in place. */
++void xbox_OhciStateWalk(void (*io)(void *p, size_t n))
++{
++    extern void usb_gamepad_state_walk(void (*)(void *, size_t));
++    uint32_t tib = s_thread_tib ? *s_thread_tib : 0;
++
++    io(s_hc, sizeof s_hc);
++    io(g_setup_pending_, sizeof g_setup_pending_);
++    io(g_setup_, sizeof g_setup_);
++    io(g_ctrl_buf_, sizeof g_ctrl_buf_);
++    io(g_ctrl_len_, sizeof g_ctrl_len_);
++    io(g_ctrl_sent_, sizeof g_ctrl_sent_);
++    io(&s_plugged_pads, sizeof s_plugged_pads);
++    io(&tib, sizeof tib);
++    if (s_thread_tib)
++        *s_thread_tib = tib;
++    usb_gamepad_state_walk(io);
++}
++
+ static DWORD WINAPI ohci_thread(LPVOID unused)
+ {
+     /* This thread calls recompiled code, so it needs what any thread running
+@@ -1091,6 +1129,8 @@ static DWORD WINAPI ohci_thread(LPVOID unused)
+             return 0;
+         }
+         g_fs_base = tib;
++        s_thread_tib = &g_fs_base;
++        s_thread_up = 1;
+     }
+ 
+     for (;;) {
+@@ -1099,6 +1139,11 @@ static DWORD WINAPI ohci_thread(LPVOID unused)
+         uint32_t pass_done = 0;     /* this pass's done queue, newest first */
+ 
+         Sleep(OHCI_TICK_MS);
++        while (s_hold) {
++            s_held = 1;
++            Sleep(1);
++        }
++        s_held = 0;
+         control = hc->reg[HcControl / 4];
+         enable  = hc->reg[HcInterruptEnable / 4];
+ 
+diff --git a/src/usb/usb_gamepad.c b/src/usb/usb_gamepad.c
+index 1374888..fa2a3de 100644
+--- a/src/usb/usb_gamepad.c
++++ b/src/usb/usb_gamepad.c
+@@ -879,3 +879,9 @@ int usb_gamepad_report(int pad, uint8_t *out, int max)
+     pad_movie_apply(pad, out);
+     return 20;
+ }
++
++void usb_gamepad_state_walk(void (*io)(void *p, size_t n))
++{
++    io(s_address, sizeof s_address);
++    io(s_configuration, sizeof s_configuration);
++}
 diff --git a/src/video/fb_present.c b/src/video/fb_present.c
-index cee70c0..1cbd14f 100644
+index cee70c0..d2e6dca 100644
 --- a/src/video/fb_present.c
 +++ b/src/video/fb_present.c
-@@ -531,7 +531,8 @@ static DWORD WINAPI fb_thread(LPVOID unused)
+@@ -47,6 +47,8 @@
+ extern ptrdiff_t xbox_GetMemoryOffset(void);
+ 
+ static volatile LONG s_fb_running;
++static HWND volatile s_hwnd;
++static volatile LONG s_taken;         /* xbox_FramebufferWindowTake() */
+ static uint32_t      s_fb_va, s_fb_pitch, s_fb_width = 640, s_fb_height = 480;
+ static uint32_t     *s_rgb;           /* converted 32-bit copy for GDI */
+ 
+@@ -152,6 +154,19 @@ void xbox_FramebufferWindowSetAA(uint32_t sy)
+     s_fb_aa_sy = sy ? sy : 1;
+ }
+ 
++/* For a render back end with a swap chain of its own: the HWND, NULL while
++ * there is none. From then on this file only runs the window's messages.
++ * shortcut: PVIDEO overlays are not drawn any more then; compose them in the
++ * back end if a title that takes the window uses one. */
++void *xbox_FramebufferWindowTake(void)
++{
++    HWND h = s_hwnd;
++
++    if (h)
++        InterlockedExchange(&s_taken, 1);
++    return h;
++}
++
+ /* Called by the pushbuffer executor when the title flips. */
+ void xbox_FramebufferWindowPresent(uint32_t fb_va, uint32_t pitch)
+ {
+@@ -159,7 +174,7 @@ void xbox_FramebufferWindowPresent(uint32_t fb_va, uint32_t pitch)
+     LONG next;
+     uint32_t bpp, x, y;
+ 
+-    if (!s_fb_running || !fb_va || !pitch)
++    if (!s_fb_running || s_taken || !fb_va || !pitch)
+         return;
+     if (getenv("RECOMP_FB_VA"))
+         return;                       /* pinned: leave the old path alone */
+@@ -531,7 +546,8 @@ static DWORD WINAPI fb_thread(LPVOID unused)
                  break;
          }
          hwnd = CreateWindowExA(0, "XboxRecompFramebuffer", "Xbox Recomp - Framebuffer",
@@ -854,7 +1285,26 @@ index cee70c0..1cbd14f 100644
                                 work.left + ((work.right - work.left) - (r.right - r.left)) / 2,
                                 work.top + ((work.bottom - work.top) - (r.bottom - r.top)) / 2,
                                 r.right - r.left, r.bottom - r.top,
-@@ -619,9 +620,8 @@ static DWORD WINAPI fb_thread(LPVOID unused)
+@@ -565,6 +581,7 @@ static DWORD WINAPI fb_thread(LPVOID unused)
+     if (gpu_present_enabled())
+         gpu_present_init(hwnd, s_fb_width, s_fb_height);
+ 
++    s_hwnd = hwnd;
+     while (InterlockedCompareExchange(&s_fb_running, 1, 1)) {
+         MSG msg;
+         int paced = 0;
+@@ -572,7 +589,9 @@ static DWORD WINAPI fb_thread(LPVOID unused)
+             TranslateMessage(&msg);
+             DispatchMessageA(&msg);
+         }
+-        if (s_rgb && fb_copy_presented_frame(s_rgb)) {
++        if (s_taken) {
++            /* the back end presents */
++        } else if (s_rgb && fb_copy_presented_frame(s_rgb)) {
+             /* A finished frame, published by the flip. Copied into s_rgb so
+              * the dump path and GDI see one consistent image even if the
+              * next flip lands mid-blit. */
+@@ -619,9 +638,8 @@ static DWORD WINAPI fb_thread(LPVOID unused)
              if (now - t0 >= 1000) {
                  LONG f = s_flips;
                  wchar_t tb[128];

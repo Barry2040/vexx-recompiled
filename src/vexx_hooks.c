@@ -6,6 +6,7 @@
 
 #define RECOMP_GENERATED_CODE
 #include <windows.h>
+#include <math.h>
 #include <stdio.h>
 #include "recomp_funcs.h"
 
@@ -53,4 +54,95 @@ void sub_00191EF0(void)
         }
     }
     esp += 12;                      /* return address + 2 arguments */
+}
+
+/* BOOL QueryPerformanceCounter(LARGE_INTEGER *), stdcall: rdtsc.
+ *
+ * The last call in the frame function, when it was called from the main loop,
+ * is the one place where the title is between two frames with nothing open.
+ * The menu and the save states work there (vexx_overlay.c). */
+void sub_0011D591(void)
+{
+    extern void vexx_frame(void);
+    uint64_t tsc;
+
+    if (MEM32(esp) == 0x000115A0u && MEM32(esp + 0x14) == 0x0001E98Fu)
+        vexx_frame();
+    ecx = MEM32(esp + 4);
+    tsc = xbox_ReadTimeStampCounter();
+    edx = (uint32_t)(tsc >> 32);
+    MEM32(ecx) = (uint32_t)tsc;
+    MEM32(ecx + 4) = edx;
+    eax = 1;
+    esp += 8;                       /* return address + 1 argument */
+}
+
+/* Widescreen. A view has its horizontal field of view at +0xEC, the shape of
+ * its pixels at +0xE8 (1, set by the title) and its rectangle at +0xD8. The
+ * camera's own view stays as it is, because the title reads its field of view
+ * back for zooming. Wider become the copy that draws (PROJECTED) and the planes
+ * that decide what is out of sight. Views smaller than the screen are drawn
+ * into textures and keep their shape; so do fades (FLAT, the 90
+ * degrees a new view starts with) and menu scenes (6 degrees, from far away),
+ * which have to cover the whole picture. */
+#define PROJECTED 0x0024FE48u
+#define FLAT      0x3FC90FDBu
+
+static int shows_world(uint32_t view)
+{
+    return MEM32(view + 0xE0) - MEM32(view + 0xD8) == 640 && MEM32(view + 0xE4) - MEM32(view + 0xDC) == 480
+           && MEM32(view + 0xEC) != FLAT && MEMF(view + 0xEC) > 0.2f;
+}
+
+static float widening(uint32_t view)
+{
+    extern float vexx_wide;
+    return shows_world(view) ? vexx_wide : 1.0f;
+}
+
+static double half_height(uint32_t view)        /* tangents of half the angles */
+{
+    return tan(MEMF(view + 0xEC) * 0.5) * MEMF(view + 0xE8) * (MEM32(view + 0xE4) - MEM32(view + 0xDC))
+           / (MEM32(view + 0xE0) - MEM32(view + 0xD8));
+}
+
+/* void vertical_fov(view in eax, float *out), stdcall. The function that sets
+ * the projection calls this right after copying a view to PROJECTED. */
+void sub_0001C650(void)
+{
+    extern int vexx_world;
+    uint32_t view = eax;
+    float wide = widening(view);
+
+    if (view == PROJECTED && shows_world(view))
+        vexx_world = 5;
+    if (view == PROJECTED && wide != 1.0f && MEMF(view + 0xE8) == 1.0f) {
+        MEMF(view + 0xEC) = (float)(2.0 * atan(tan(MEMF(view + 0xEC) * 0.5) * wide));
+        MEMF(view + 0xE8) = 1.0f / wide;
+        MEM32(view + 0x1B0) |= 0x73;            /* new planes, as after the title's own setter */
+    }
+    if (MEM32(esp) == 0x00011617u)              /* and for the original, should the option have changed */
+        MEM32(MEM32(esp + 0xB4) + 0x1B0) |= 0x73;
+    eax = MEM32(esp + 4);
+    MEMF(eax) = (float)(2.0 * atan(half_height(view)));
+    esp += 8;                                   /* return address + 1 argument */
+}
+
+/* void plane_slopes(view in esi, float *x, float *y), stdcall: 1 / tangent of
+ * half the angles, kept in the view until its flag 2 asks for new ones. */
+void sub_0001AAB0(void)
+{
+    uint32_t view = esi;
+
+    if (MEM32(view + 0x1B0) & 2) {
+        double wide = view == PROJECTED ? 1.0 : widening(view);
+        MEMF(view + 0x108) = (float)(1.0 / (tan(MEMF(view + 0xEC) * 0.5) * wide));
+        MEMF(view + 0x10C) = (float)(1.0 / half_height(view));
+        MEM32(view + 0x1B0) &= ~2u;
+    }
+    eax = MEM32(esp + 4);
+    MEM32(eax) = MEM32(view + 0x108);
+    edx = MEM32(esp + 8);
+    MEM32(edx) = MEM32(view + 0x10C);
+    esp += 12;                                  /* return address + 2 arguments */
 }

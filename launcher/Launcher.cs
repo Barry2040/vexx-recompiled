@@ -68,7 +68,9 @@ class Launcher
     readonly Stopwatch clock = new Stopwatch();
     CancellationTokenSource cancel;
     Process setup, game;
-    string language, screen = "window";
+    static readonly string[][] Resolutions = {
+        new[] { "480", "480p" }, new[] { "720", "720p" }, new[] { "1080", "1080p" }, new[] { "1440", "1440p" }, new[] { "2160", "4K" } };
+    string language, screen = "window", lines = "1080";
 
     T0 Get<T0>(string name) { return (T0)w.FindName(name); }
     TextBlock Text(string name) { return Get<TextBlock>(name); }
@@ -111,13 +113,15 @@ class Launcher
         Btn("Cancel").Content = T("Abbrechen", "Cancel");
         Text("LanguageLabel").Text = T("Sprache im Spiel", "Game language");
         Text("ScreenLabel").Text = T("Anzeige", "Display");
+        Text("LinesLabel").Text = T("Auflösung", "Resolution");
 
         // Labels are key positions of xboxrecomp/src/input/keyboard.c.
         foreach (var k in new[] {
             new[] { T("Laufen", "Move"), "W A S D" }, new[] { T("Kamera", "Camera"), "I J K L" },
             new[] { "A, B, X, Y", "Z X C V" }, new[] { T("Schultertasten", "Triggers"), "1 3" },
             new[] { T("Weiß, Schwarz", "White, Black"), "Q E" }, new[] { "Start, Back", T("Enter Rücktaste", "Enter Backspace") },
-            new[] { T("Vollbild", "Full screen"), "F11" } })
+            new[] { T("Menü, Vollbild", "Menu, full screen"), "F1 F11" },
+            new[] { T("Sichern, Laden", "Save, load"), "F5 F9" } })
         {
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
             row.Children.Add(new TextBlock { Text = k[0], Width = 120, FontSize = 13, Foreground = Look("Quiet"), VerticalAlignment = VerticalAlignment.Center });
@@ -138,10 +142,7 @@ class Launcher
             steps[StepKeys[i]] = new TextBlock { Text = names[i], LineHeight = 20, Margin = new Thickness(0, 0, 0, 8) };
             Get<StackPanel>("Steps").Children.Add(steps[StepKeys[i]]);
         }
-        foreach (var l in GameLanguages)
-            Option("Languages", l[1], l[0] == language, delegate { language = l[0]; SaveSettings(); });
-        Option("Screens", T("Fenster", "Window"), screen == "window", delegate { screen = "window"; SaveSettings(); });
-        Option("Screens", T("Vollbild", "Full screen"), screen == "full", delegate { screen = "full"; SaveSettings(); });
+        ShowSettings();
 
         Btn("Pick").Click += delegate { if (NeedsUpdate()) Install(null); else Pick(); };
         Btn("Reinstall").Click += delegate { Pick(); };
@@ -166,6 +167,18 @@ class Launcher
     static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     Brush Look(string name) { return (Brush)w.FindResource(name); }
+
+    void ShowSettings()
+    {
+        foreach (var panel in new[] { "Languages", "Screens", "Lines" })
+            Get<WrapPanel>(panel).Children.Clear();
+        foreach (var l in GameLanguages)
+            Option("Languages", l[1], l[0] == language, delegate { language = l[0]; SaveSettings(); });
+        Option("Screens", T("Fenster", "Window"), screen == "window", delegate { screen = "window"; SaveSettings(); });
+        Option("Screens", T("Vollbild", "Full screen"), screen == "full", delegate { screen = "full"; SaveSettings(); });
+        foreach (var l in Resolutions)
+            Option("Lines", l[1], l[0] == lines, delegate { lines = l[0]; SaveSettings(); });
+    }
 
     void Option(string panel, string label, bool on, RoutedEventHandler changed)
     {
@@ -226,12 +239,20 @@ class Launcher
             if (kv.Length != 2) continue;
             if (kv[0] == "language" && GameLanguages.Any(l => l[0] == kv[1])) language = kv[1];
             if (kv[0] == "screen" && (kv[1] == "window" || kv[1] == "full")) screen = kv[1];
+            if (kv[0] == "lines" && Resolutions.Any(l => l[0] == kv[1])) lines = kv[1];
         }
     }
 
     void SaveSettings()
     {
-        try { File.WriteAllLines(Root + "launcher.ini", new[] { "language=" + language, "screen=" + screen }); }
+        var mine = new[] { "language=" + language, "screen=" + screen, "lines=" + lines };
+        try
+        {
+            // The menu in the game keeps its own settings in the same file.
+            var others = File.Exists(Root + "launcher.ini") ? File.ReadAllLines(Root + "launcher.ini") : new string[0];
+            File.WriteAllLines(Root + "launcher.ini",
+                mine.Concat(others.Where(o => !mine.Any(m => m.Split('=')[0] == o.Split('=')[0]))).ToArray());
+        }
         catch (Exception e) { Text("PlayNote").Text = T("Einstellung nicht gespeichert: ", "Setting not saved: ") + e.Message; }
     }
 
@@ -451,6 +472,7 @@ class Launcher
         var start = new ProcessStartInfo(Root + "build/vexx.exe") { WorkingDirectory = Root, UseShellExecute = false };
         start.EnvironmentVariables["RECOMP_LANGUAGE"] = language;
         start.EnvironmentVariables["RECOMP_FULLSCREEN"] = screen == "full" ? "1" : "0";
+        start.EnvironmentVariables["VEXX_HEIGHT"] = lines;
         start.EnvironmentVariables["VEXX_LOG"] = "logs/vexx.log";
         string message = "";
         try
@@ -459,6 +481,8 @@ class Launcher
             p.Exited += delegate {
                 w.Dispatcher.BeginInvoke((Action)delegate {
                     game = null;
+                    LoadSettings();     // may have been changed in the game's menu
+                    ShowSettings();
                     Show(p.ExitCode == 0 ? "" : T("VEXX ist unerwartet beendet worden. Das Protokoll vexx.log zeigt, was passiert ist.",
                                                   "VEXX ended unexpectedly. The log vexx.log shows what happened."));
                     w.WindowState = WindowState.Normal;

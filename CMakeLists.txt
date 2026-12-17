@@ -54,6 +54,8 @@ set(GAME_SOURCES
     src/recomp_manual.c
     src/vexx_hooks.c
     src/vexx_d3d11.c
+    src/vexx_state.c
+    src/vexx_overlay.c
     # Add game-specific sources here, e.g.:
     # src/asset_loader.c
     # src/custom_renderer.c
@@ -89,6 +91,8 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     dxguid
     $<IF:$<BOOL:${MINGW}>,xinput1_4,xinput>   # see src/input/CMakeLists.txt
     winmm
+    cabinet     # packs the save states
+    gdi32       # draws the menu's text
     # Lets the fault handler resolve the host RIP back to the generated
     # function's symbol, i.e. to the guest function that faulted.
     dbghelp
