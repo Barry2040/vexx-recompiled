@@ -56,6 +56,7 @@ set(GAME_SOURCES
     src/vexx_d3d11.c
     src/vexx_state.c
     src/vexx_overlay.c
+    src/vexx_input.c
     # Add game-specific sources here, e.g.:
     # src/asset_loader.c
     # src/custom_renderer.c

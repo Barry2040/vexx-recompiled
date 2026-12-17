@@ -1005,6 +1005,81 @@ static void short_to_full(const Nv2aVertex *v, Nv2aVshOutput *o)
     o->tex[0][0] = v->u; o->tex[0][1] = v->v; o->tex[0][3] = 1.0f;
 }
 
+/* Widescreen: the title draws its flat things for 4:3. Display, text and menus
+ * have a w of exactly 1; menu scenes are 640 away from a camera that
+ * vexx_hooks.c has made wider already. Such an x becomes x * scale + shift.
+ * What covers the whole width, such as the dark sheet behind the pause menu,
+ * has to go on doing that, and what waits outside the picture stays outside.
+ * The title draws the display first in a frame, then the sheet of a menu or the
+ * bars of a dialogue: until one of those comes, things keep to their edge. */
+static void flat_fit(const Nv2aSurface *s, const Nv2aBatch *b, float *scale, float *shift)
+{
+    extern float vexx_wide;
+    extern int vexx_world;
+    static LONG frame;
+    static int in_menu;
+    float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f, w0 = 1e9f, w1 = -1e9f;
+    float width = (float)s->width, mid = width / 2, to0, to1, c;
+    uint32_t i;
+
+    *scale = 1.0f;
+    *shift = 0.0f;
+    if (vexx_wide == 1.0f || !vexx_world || !b->xverts || !b->count || s->width < 640)
+        return;
+    if (frame != vexx_d3d11_flips()) {
+        frame = vexx_d3d11_flips();
+        in_menu = 0;
+    }
+    for (i = 0; i < b->count; i++) {
+        const float *p = b->xverts[i].pos;
+        if (p[3] != 1.0f && (b->count != 6 || p[3] < 600.0f || p[3] > 680.0f))
+            return;
+        x0 = fminf(x0, p[0]);
+        x1 = fmaxf(x1, p[0]);
+        y0 = fminf(y0, p[1]);
+        y1 = fmaxf(y1, p[1]);
+        w0 = fminf(w0, p[3]);
+        w1 = fmaxf(w1, p[3]);
+    }
+    if (w0 != 1.0f) {           /* did it cover the width before the camera got wider? */
+        if (mid + (x0 - mid) * vexx_wide <= 0.0f && mid + (x1 - mid) * vexx_wide >= width) {
+            *scale = vexx_wide;
+            *shift = mid - mid * vexx_wide;
+            in_menu = 1;
+        }
+        return;
+    }
+    if (x0 <= 2.0f && x1 >= width - 2.0f) {
+        in_menu |= y0 > 1.0f || y1 < (float)s->height - 1.0f;    /* a bar, not a fade */
+        return;
+    }
+    if (w1 != 1.0f || x1 <= 0.0f || x0 >= width)
+        return;
+    c = (x0 + x1) / 2 / width;
+    if (!in_menu && (c < 0.36f || c > 0.64f)) {
+        *scale = 1.0f / vexx_wide;
+        *shift = c > 0.5f ? width - width / vexx_wide : 0.0f;
+        return;
+    }
+    to0 = mid + (x0 - mid) / vexx_wide;
+    to1 = mid + (x1 - mid) / vexx_wide;
+    if (x1 - x0 > mid && x0 <= 0.0f) {          /* a panel that grows out of the edge */
+        to0 = x0;
+    } else if (x1 - x0 > mid && x1 >= width) {
+        to1 = x1;
+    } else if ((c = fabsf((x0 + x1) / 2 - mid)) > mid * 0.9f) {
+        /* Sliding in or out: 0.9 of the way is in place, 1.2 is where it was. */
+        float away = fminf((c / mid - 0.9f) / 0.3f, 1.0f) * (c - c / vexx_wide);
+        away = x0 + x1 > width ? away : -away;
+        to0 += away;
+        to1 += away;
+    }
+    if (x1 > x0) {
+        *scale = (to1 - to0) / (x1 - x0);
+        *shift = to0 - x0 * *scale;
+    }
+}
+
 static void draw_batch(const Nv2aSurface *s, const Nv2aBatch *b)
 {
     static PsConst last_ps;
@@ -1020,6 +1095,7 @@ static void draw_batch(const Nv2aSurface *s, const Nv2aBatch *b)
     D3D11_RECT sc = { lrintf((float)r->scissor[0] * s_scale), lrintf((float)r->scissor[1] * s_scale),
                       lrintf((float)r->scissor[2] * s_scale), lrintf((float)r->scissor[3] * s_scale) };
     uint32_t program, i, n;
+    float flat, shift;
     int st;
 
     if (!c)
@@ -1141,6 +1217,7 @@ static void draw_batch(const Nv2aSurface *s, const Nv2aBatch *b)
     set_raster(r);
     update_cb(s_ps_cb, &last_ps, &pc, sizeof pc);
     update_cb(s_vs_cb, s_vs_last, vc, sizeof vc);
+    flat_fit(s, b, &flat, &shift);
 
     for (i = 0; i < b->count; i += n) {
         Nv2aVshOutput *out;
@@ -1150,7 +1227,10 @@ static void draw_batch(const Nv2aSurface *s, const Nv2aBatch *b)
         if (!out)
             return;
         if (b->xverts) {
+            uint32_t k;
             memcpy(out, b->xverts + i, n * sizeof *out);
+            for (k = 0; k < n && flat != 1.0f; k++)
+                out[k].pos[0] = b->xverts[i + k].pos[0] * flat + shift;
         } else {
             uint32_t k;
             for (k = 0; k < n; k++)

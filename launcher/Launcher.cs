@@ -115,9 +115,9 @@ class Launcher
         Text("ScreenLabel").Text = T("Anzeige", "Display");
         Text("LinesLabel").Text = T("Auflösung", "Resolution");
 
-        // Labels are key positions of xboxrecomp/src/input/keyboard.c.
+        // The keys as they come, vexx_keys_reset in src/vexx_input.c.
         foreach (var k in new[] {
-            new[] { T("Laufen", "Move"), "W A S D" }, new[] { T("Kamera", "Camera"), "I J K L" },
+            new[] { T("Laufen", "Move"), "W A S D" }, new[] { T("Kamera", "Camera"), T("Maus", "Mouse") },
             new[] { "A, B, X, Y", "Z X C V" }, new[] { T("Schultertasten", "Triggers"), "1 3" },
             new[] { T("Weiß, Schwarz", "White, Black"), "Q E" }, new[] { "Start, Back", T("Enter Rücktaste", "Enter Backspace") },
             new[] { T("Menü, Vollbild", "Menu, full screen"), "F1 F11" },
@@ -132,7 +132,7 @@ class Launcher
             Get<StackPanel>("Keys").Children.Add(row);
         }
         Get<StackPanel>("Keys").Children.Add(new TextBlock {
-            Text = T("Ein Xbox-Controller geht auch", "An Xbox controller works too"),
+            Text = T("Ändern im Spiel mit F1. Controller geht auch", "Change them in the game with F1. Pads work too"),
             FontSize = 13, Foreground = Look("Muted"), Margin = new Thickness(0, 8, 0, 0) });
 
         var names = new[] { T("Werkzeuge laden", "Download tools"), T("ISO entpacken", "Unpack ISO"),

@@ -9,6 +9,7 @@
 #include <math.h>
 #include <stdio.h>
 #include "recomp_funcs.h"
+#include "vexx_input.h"
 
 #define D3D_DEVICE_PTR 0x0019C668u
 
@@ -81,23 +82,28 @@ void sub_0011D591(void)
  * its pixels at +0xE8 (1, set by the title) and its rectangle at +0xD8. The
  * camera's own view stays as it is, because the title reads its field of view
  * back for zooming. Wider become the copy that draws (PROJECTED) and the planes
- * that decide what is out of sight. Views smaller than the screen are drawn
- * into textures and keep their shape; so do fades (FLAT, the 90
- * degrees a new view starts with) and menu scenes (6 degrees, from far away),
- * which have to cover the whole picture. */
+ * that decide what is out of sight. Flat scenes (fades, FLAT; menus, 6 degrees
+ * from far away) get wider along with the world, vexx_d3d11.c does the rest for
+ * them. Views smaller than the screen are drawn into textures and keep their
+ * shape. */
 #define PROJECTED 0x0024FE48u
 #define FLAT      0x3FC90FDBu
 
+static int full_size(uint32_t view)
+{
+    return MEM32(view + 0xE0) - MEM32(view + 0xD8) == 640 && MEM32(view + 0xE4) - MEM32(view + 0xDC) == 480;
+}
+
 static int shows_world(uint32_t view)
 {
-    return MEM32(view + 0xE0) - MEM32(view + 0xD8) == 640 && MEM32(view + 0xE4) - MEM32(view + 0xDC) == 480
-           && MEM32(view + 0xEC) != FLAT && MEMF(view + 0xEC) > 0.2f;
+    return full_size(view) && MEM32(view + 0xEC) != FLAT && MEMF(view + 0xEC) > 0.2f;
 }
 
 static float widening(uint32_t view)
 {
     extern float vexx_wide;
-    return shows_world(view) ? vexx_wide : 1.0f;
+    extern int vexx_world;
+    return shows_world(view) || (full_size(view) && vexx_world) ? vexx_wide : 1.0f;
 }
 
 static double half_height(uint32_t view)        /* tangents of half the angles */
@@ -145,4 +151,21 @@ void sub_0001AAB0(void)
     edx = MEM32(esp + 8);
     MEM32(edx) = MEM32(view + 0x10C);
     esp += 12;                                  /* return address + 2 arguments */
+}
+
+/* float dead_zone(float axis), cdecl: what the title makes of a stick, -1 to 1.
+ * The right one of the first pad (ebx: pad) also gets the mouse, unlimited. */
+void sub_0001C830(void)
+{
+    float v = MEMF(esp + 4), a = fabsf(v), out = a <= 0.2f ? 0.0f : a >= 0.9f ? 1.0f : (a - 0.2f) / 0.7f;
+
+    if (v < 0.0f)
+        out = -out;
+    if (ebx == 0 && MEM32(esp) == 0x0001CB00u)
+        out += vexx_mouse_stick(0);
+    if (ebx == 0 && MEM32(esp) == 0x0001CB23u)
+        out += vexx_mouse_stick(1);
+    g_fp_top = (g_fp_top + 7u) & 7u;
+    g_fp_stack[g_fp_top] = out;
+    esp += 4;
 }

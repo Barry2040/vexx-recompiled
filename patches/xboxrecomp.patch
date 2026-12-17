@@ -85,6 +85,46 @@ index 2f74341..a0a3c54 100644
 +    io(s_feq, sizeof s_feq);
 +    io(&s_feq_n, sizeof s_feq_n);
 +}
+diff --git a/src/input/input_map.h b/src/input/input_map.h
+index d471b1d..df77bd7 100644
+--- a/src/input/input_map.h
++++ b/src/input/input_map.h
+@@ -94,6 +94,10 @@ typedef struct InputBindings {
+     uint8_t diagonal;                       /* INPUT_DIAGONAL_* */
+ } InputBindings;
+ 
++/* The bindings the keyboard uses instead of its built-in ones (keyboard.c),
++ * or NULL. Set it from the thread that polls the pads. */
++extern const InputBindings *xbox_InputKeyboardMap;
++
+ /* The virtual-key code for a key name, case-insensitive ("a", "space",
+  * "numpad4", "mouse1", "lshift"), or -1 if there is no such key. Aliases
+  * ("return", "esc", "control") give the same code as the name they stand for. */
+diff --git a/src/input/keyboard.c b/src/input/keyboard.c
+index 8884244..58bc83d 100644
+--- a/src/input/keyboard.c
++++ b/src/input/keyboard.c
+@@ -175,6 +175,8 @@ void xbox_InputKeyboardBindings(InputBindings *b)
+     }
+ }
+ 
++const InputBindings *xbox_InputKeyboardMap;
++
+ void xbox_InputKeyboardState(XBOX_INPUT_STATE *out)
+ {
+     static DWORD packet;
+@@ -184,7 +186,10 @@ void xbox_InputKeyboardState(XBOX_INPUT_STATE *out)
+     /* One snapshot of the table, so a poll sees one set of keys. */
+     for (int vk = 0; vk < INPUT_KEY_COUNT; vk++)
+         down[vk] = s_key_down[vk];
+-    xbox_InputKeyboardBindings(&b);
++    if (xbox_InputKeyboardMap)
++        b = *xbox_InputKeyboardMap;
++    else
++        xbox_InputKeyboardBindings(&b);
+ 
+     memset(out, 0, sizeof *out);
+     /* Buttons set their bit, analog keys read 255 (a title that reads
 diff --git a/src/kernel/kernel_bridge.c b/src/kernel/kernel_bridge.c
 index 2c61727..503da9b 100644
 --- a/src/kernel/kernel_bridge.c

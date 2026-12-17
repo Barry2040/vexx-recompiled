@@ -1,5 +1,5 @@
 /* The menu over the game (F1, or both sticks pressed): save states, picture
- * settings and mods. F5 saves quickly, F9 loads that again.
+ * and control settings and mods. F5 saves quickly, F9 loads that again.
  *
  * vexx_frame runs on the title's thread between two frames (vexx_hooks.c).
  * While the menu is open the whole game is frozen and this thread draws. */
@@ -13,6 +13,7 @@
 #include "recomp_funcs.h"
 #include "vexx_state.h"
 #include "vexx_d3d11.h"
+#include "vexx_input.h"
 
 extern int xbox_FramebufferKeyDown(int vk);
 extern int xbox_FramebufferKeyPresses(int vk);
@@ -37,7 +38,8 @@ const char *vexx_tr(const char *de, const char *en)
 /* ---- Settings ----------------------------------------------------------- */
 
 enum { O_LINES, O_WIDE, O_ANISO, O_FULL, O_FPS, OPTIONS_PICTURE,
-       O_SAFE = OPTIONS_PICTURE, O_LIVES, O_POWER, O_SPEED, OPTIONS };
+       O_SAFE = OPTIONS_PICTURE, O_LIVES, O_POWER, O_SPEED, OPTIONS_MODS,
+       O_MOUSE = OPTIONS_MODS, O_MOUSE_SPEED, O_MOUSE_FLIP, OPTIONS };
 
 static const struct {
     const char *key;            /* in launcher.ini; mods have none and start switched off */
@@ -60,8 +62,11 @@ static const struct {
                   "The bar at the top right stays full", 2, { 0, 1 } },
     [O_SPEED] = { NULL, "Spieltempo", "Game speed", "Langsamer für schwere Sprünge, schneller für lange Wege",
                   "Slower for hard jumps, faster for long ways", 6, { 50, 75, 100, 125, 150, 200 } },
+    [O_MOUSE] = { "mouse", "Maus-Kamera", "Mouse camera", NULL, NULL, 2, { 0, 1 } },
+    [O_MOUSE_SPEED] = { "mouse_speed", "Maustempo", "Mouse speed", NULL, NULL, 6, { 50, 75, 100, 150, 200, 300 } },
+    [O_MOUSE_FLIP]  = { "mouse_flip", "Maus hoch, runter", "Mouse up, down", NULL, NULL, 2, { 0, 1 } },
 };
-static int s_value[OPTIONS] = { [O_LINES] = 480, [O_ANISO] = 1, [O_SPEED] = 100 };
+static int s_value[OPTIONS] = { [O_LINES] = 480, [O_ANISO] = 1, [O_SPEED] = 100, [O_MOUSE] = 1, [O_MOUSE_SPEED] = 100 };
 
 float vexx_wide = 1.0f;         /* how much wider than 4:3; read in vexx_hooks.c */
 int vexx_world;                 /* frames for which the world still counts as shown; set there */
@@ -85,6 +90,8 @@ static const char *option_text(int o, char *buf)
     case O_LINES: sprintf(buf, v == 480 ? "480p, Original" : v == 1080 ? "1080p, Full HD" : v == 2160 ? "2160p, 4K" : "%dp", v); return buf;
     case O_WIDE:  return v ? "16:9" : "4:3, Original";
     case O_ANISO: sprintf(buf, "%dx", v); return v > 1 ? buf : T("Original", "Original");
+    case O_MOUSE_FLIP: return v ? T("Umgekehrt", "Inverted") : T("Normal", "Normal");
+    case O_MOUSE_SPEED:
     case O_SPEED: sprintf(buf, "%d %%", v); return buf;
     default:      return v ? T("An", "On") : T("Aus", "Off");
     }
@@ -97,29 +104,40 @@ static void load_settings(void)
     FILE *f = fopen(ini_path(), "r");
     int o, i;
 
-    while (f && fgets(line, sizeof line, f))
-        for (o = 0; o < OPTIONS_PICTURE; o++) {
-            size_t n = strlen(k_options[o].key);
+    vexx_keys_reset();
+    while (f && fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        for (o = 0; o < OPTIONS; o++) {
+            size_t n = k_options[o].key ? strlen(k_options[o].key) : 0;
+            if (!n)
+                continue;
             if (o != O_LINES && o != O_FULL && !strncmp(line, k_options[o].key, n) && line[n] == '=')
                 for (i = 0; i < k_options[o].n; i++)
                     if (atoi(line + n + 1) == k_options[o].values[i])
                         s_value[o] = k_options[o].values[i];
         }
+        for (i = 0; i < VEXX_CONTROLS; i++) {
+            const char *key = vexx_keys_setting(i);
+            size_t n = strlen(key);
+            if (!strncmp(line, key, n) && line[n] == '=')
+                vexx_keys_parse(i, line + n + 1);
+        }
+    }
     if (f)
         fclose(f);
     if (e && atoi(e) > 480)             /* the launcher passes this one */
         s_value[O_LINES] = atoi(e);
 }
 
-/* Changes one line and keeps the others, which are the launcher's. */
-static void save_setting(int o)
+/* Changes one line and keeps the others, which are the launcher's. NULL drops it. */
+static void save_line(const char *key, const char *value)
 {
-    char keep[4096] = "", line[256], value[16];
-    size_t n = strlen(k_options[o].key), used = 0;
+    char keep[8192] = "", line[256];
+    size_t n = strlen(key), used = 0;
     FILE *f = fopen(ini_path(), "r");
 
     while (f && fgets(line, sizeof line, f))
-        if ((strncmp(line, k_options[o].key, n) || line[n] != '=') && used + strlen(line) < sizeof keep) {
+        if ((strncmp(line, key, n) || line[n] != '=') && used + strlen(line) < sizeof keep) {
             strcpy(keep + used, line);
             used += strlen(line);
         }
@@ -128,10 +146,24 @@ static void save_setting(int o)
     f = fopen(ini_path(), "w");
     if (!f)
         return;
-    sprintf(value, "%d", s_value[o]);
-    fprintf(f, "%s%s%s=%s\n", keep, used && keep[used - 1] != '\n' ? "\n" : "", k_options[o].key,
-            o == O_FULL ? (s_value[o] ? "full" : "window") : value);
+    fputs(keep, f);
+    if (value)
+        fprintf(f, "%s%s=%s\n", used && keep[used - 1] != '\n' ? "\n" : "", key, value);
     fclose(f);
+}
+
+static void save_setting(int o)
+{
+    char value[16];
+
+    sprintf(value, "%d", s_value[o]);
+    save_line(k_options[o].key, o == O_FULL ? (s_value[o] ? "full" : "window") : value);
+}
+
+static void save_key(int control)
+{
+    char value[96];
+    save_line(vexx_keys_setting(control), vexx_keys_format(control, value, sizeof value));
 }
 
 /* Only while frozen. */
@@ -367,15 +399,35 @@ static int load_slot(int i)
 
 /* ---- The menu -------------------------------------------------------------- */
 
-enum { PAGE_SLOTS, PAGE_PICTURE, PAGE_MODS, PAGES };
+enum { PAGE_SLOTS, PAGE_PICTURE, PAGE_KEYS, PAGE_MODS, PAGES };
 enum { K_UP = 1, K_DOWN = 2, K_LEFT = 4, K_RIGHT = 8, K_OK = 16, K_BACK = 32, K_PREV = 64, K_NEXT = 128, K_CLOSE = 256 };
 enum { PANEL_W = 800, PANEL_H = 628, CARD_W = 234, CARD_H = 252, BUTTON_W = 113 };
 
-static struct { int page, at, sure; } s_menu;   /* sure: the button that asks again, or -1 */
+static struct {
+    int page, at;
+    int sure;                   /* the button that asks again, or -1 */
+    int wait;                   /* for a new key: 1 until all are released, then 2 */
+} s_menu;
+
+/* The controls page: the mouse options, the reset button, then two columns,
+ * sticks and d-pad on the left, buttons on the right. */
+enum { KEYS_RESET = OPTIONS - OPTIONS_MODS, KEYS_FIRST };
+
+static int control_of(int i)
+{
+    int row = (i - KEYS_FIRST) / 2;
+    return (i - KEYS_FIRST) % 2 ? 4 + row : row < 8 ? 16 + row : row - 8;
+}
 
 static int items(void)
 {
-    return s_menu.page == PAGE_SLOTS ? SLOTS * 2 : s_menu.page == PAGE_PICTURE ? OPTIONS_PICTURE : OPTIONS - OPTIONS_PICTURE;
+    return s_menu.page == PAGE_SLOTS ? SLOTS * 2 : s_menu.page == PAGE_PICTURE ? OPTIONS_PICTURE
+         : s_menu.page == PAGE_KEYS ? KEYS_FIRST + VEXX_CONTROLS : OPTIONS_MODS - OPTIONS_PICTURE;
+}
+
+static int first_option(void)
+{
+    return s_menu.page == PAGE_PICTURE ? 0 : s_menu.page == PAGE_KEYS ? OPTIONS_MODS : OPTIONS_PICTURE;
 }
 
 /* Item i of the page. Slot buttons count along the rows, two to a slot. */
@@ -385,6 +437,16 @@ static void item_box(int i, float r[4])
         r[0] = 32.0f + (float)(i % 6 / 2) * (CARD_W + 17) + (float)(i % 2) * (BUTTON_W + 8);
         r[1] = 80.0f + (float)(i / 6) * (CARD_H + 8) + 210;
         r[2] = BUTTON_W;
+        r[3] = 32;
+    } else if (s_menu.page == PAGE_KEYS && i < KEYS_FIRST) {
+        r[0] = 32.0f + (float)i * 186;
+        r[1] = 80;
+        r[2] = 178;
+        r[3] = 60;
+    } else if (s_menu.page == PAGE_KEYS) {
+        r[0] = 32.0f + (float)((i - KEYS_FIRST) % 2) * 372;
+        r[1] = 152.0f + (float)((i - KEYS_FIRST) / 2) * 36;
+        r[2] = 364;
         r[3] = 32;
     } else {
         r[0] = 32;
@@ -439,9 +501,44 @@ static void draw_slots(const Canvas *c)
     }
 }
 
+static void draw_keys(const Canvas *c)
+{
+    static const char *const names[VEXX_CONTROLS][2] = {
+        { "Steuerkreuz hoch", "D-pad up" }, { "Steuerkreuz runter", "D-pad down" },
+        { "Steuerkreuz links", "D-pad left" }, { "Steuerkreuz rechts", "D-pad right" },
+        { "Start", "Start" }, { "Back", "Back" }, { "Linker Stick, Druck", "Left stick press" }, { "Rechter Stick, Druck", "Right stick press" },
+        { "A", "A" }, { "B", "B" }, { "X", "X" }, { "Y", "Y" }, { "Schwarz", "Black" }, { "Weiß", "White" },
+        { "Linke Schultertaste", "Left trigger" }, { "Rechte Schultertaste", "Right trigger" },
+        { "Laufen: vor", "Walk: forward" }, { "Laufen: zurück", "Walk: back" }, { "Laufen: links", "Walk: left" }, { "Laufen: rechts", "Walk: right" },
+        { "Kamera: hoch", "Camera: up" }, { "Kamera: runter", "Camera: down" }, { "Kamera: links", "Camera: left" }, { "Kamera: rechts", "Camera: right" },
+    };
+    char buf[128];
+    int i;
+
+    for (i = 0; i < items(); i++) {
+        int on = i == s_menu.at, ask = on && s_menu.wait;
+        float r[4];
+        item_box(i, r);
+        box(c, r[0], r[1], r[2], r[3], ask ? CLOTH : on ? MOONLIT : PLATE, ask ? CLOTH : on ? MOON : EDGE);
+        if (i < KEYS_RESET) {
+            text(c, r[0] + 12, r[1] + 6, r[2] - 24, 22, 14, FW_NORMAL, DT_LEFT, QUIET, T(k_options[OPTIONS_MODS + i].de, k_options[OPTIONS_MODS + i].en));
+            text(c, r[0] + 12, r[1] + 29, r[2] - 24, 24, 16, FW_SEMIBOLD, DT_LEFT, on ? MOON : TEXT, option_text(OPTIONS_MODS + i, buf));
+        } else if (i == KEYS_RESET) {
+            text(c, r[0] + 12, r[1] + 6, r[2] - 24, 22, 14, FW_NORMAL, DT_LEFT, QUIET, T("Alle Tasten", "All keys"));
+            text(c, r[0] + 12, r[1] + 29, r[2] - 24, 24, 16, FW_SEMIBOLD, DT_LEFT, on ? MOON : TEXT,
+                 i == s_menu.sure ? T("Sicher?", "Sure?") : T("Zurücksetzen", "Reset"));
+        } else {
+            int k = control_of(i);
+            text(c, r[0] + 12, r[1], 160, r[3], 14, FW_NORMAL, DT_LEFT, ask ? ON_CLOTH : QUIET, T(names[k][0], names[k][1]));
+            text(c, r[0] + 160, r[1], r[2] - 172, r[3], 14, FW_SEMIBOLD, DT_RIGHT, ask ? ON_CLOTH : on ? MOON : TEXT,
+                 ask ? T("Neue Taste drücken", "Press the new key") : vexx_keys_label(k, buf, sizeof buf));
+        }
+    }
+}
+
 static void draw_options(const Canvas *c)
 {
-    int first = s_menu.page == PAGE_PICTURE ? 0 : OPTIONS_PICTURE, i;
+    int first = first_option(), i;
     char buf[32], s[64];
 
     for (i = 0; i < items(); i++) {
@@ -461,7 +558,7 @@ static void draw_options(const Canvas *c)
 
 static void draw_menu(int w, int h)
 {
-    static const char *const names[PAGES][2] = { { "Spielstände", "Saves" }, { "Grafik", "Picture" }, { "Mods", "Mods" } };
+    static const char *const names[PAGES][2] = { { "Spielstände", "Saves" }, { "Grafik", "Picture" }, { "Steuerung", "Controls" }, { "Mods", "Mods" } };
     Canvas c = { 0 };
     RECT r;
     int i, x, y;
@@ -482,9 +579,12 @@ static void draw_menu(int w, int h)
     text(&c, PANEL_W - 232, 12, 200, 48, 20, FW_BOLD, DT_RIGHT, CLOTH, "VEXX");
     if (s_menu.page == PAGE_SLOTS)
         draw_slots(&c);
+    else if (s_menu.page == PAGE_KEYS)
+        draw_keys(&c);
     else
         draw_options(&c);
     text(&c, 32, PANEL_H - 32, PANEL_W - 64, 24, 13, FW_NORMAL, DT_LEFT, MUTED,
+         s_menu.wait ? T("Esc bricht ab", "Esc cancels") :
          T("Pfeiltasten wählen   Enter bestätigt   Q und E wechseln die Seite   F1 schließt",
            "Arrow keys choose   Enter confirms   Q and E change the page   F1 closes"));
     GdiFlush();
@@ -562,8 +662,23 @@ static int choose(void)
 {
     int i = s_menu.at, slot = i / 2;
 
+    if (s_menu.page == PAGE_KEYS && i >= KEYS_FIRST) {
+        s_menu.wait = 1;
+        return 0;
+    }
+    if (s_menu.page == PAGE_KEYS && i == KEYS_RESET) {
+        if (s_menu.sure != i) {
+            s_menu.sure = i;
+            return 0;
+        }
+        s_menu.sure = -1;
+        vexx_keys_reset();
+        for (i = 0; i < VEXX_CONTROLS; i++)
+            save_line(vexx_keys_setting(i), NULL);
+        return 0;
+    }
     if (s_menu.page != PAGE_SLOTS) {
-        change((s_menu.page == PAGE_PICTURE ? 0 : OPTIONS_PICTURE) + i, 1, 1);
+        change(first_option() + i, 1, 1);
         return 0;
     }
     if (i % 2 && !s_slot[slot].used)
@@ -586,6 +701,60 @@ static int turn_page(int by)
     s_menu.at = 0;
     s_menu.sure = -1;
     return 1;
+}
+
+/* Waits for the new key of the chosen control; 1 when there is something to draw. */
+static int catch_key(void)
+{
+    int vk, lost, held_down = 0, control = control_of(s_menu.at);
+
+    for (vk = 1; vk < 256; vk++)
+        held_down |= xbox_FramebufferKeyDown(vk);
+    if (s_menu.wait == 1) {                 /* still the press that chose it? */
+        for (vk = 1; vk < 256; vk++)
+            xbox_FramebufferKeyPresses(vk);
+        if (!held_down && !(GetAsyncKeyState(VK_LBUTTON) & 0x8000))
+            s_menu.wait = 2;
+        return 0;
+    }
+    for (vk = 1; vk < 256 && !xbox_FramebufferKeyPresses(vk); vk++)
+        ;
+    if (vk == 256)
+        return 0;
+    if (vk != VK_ESCAPE) {
+        lost = vexx_keys_set(control, vk);
+        if (lost == -2)                     /* the menu's own keys and such */
+            return 0;
+        save_key(control);
+        if (lost >= 0)
+            save_key(lost);
+    }
+    s_menu.wait = 0;
+    return 1;
+}
+
+/* The nearest item in the direction of an arrow key. */
+static void step(int k)
+{
+    float a[4], b[4], best = 1e9f;
+    int i, to = s_menu.at, across = k & (K_LEFT | K_RIGHT);
+
+    item_box(s_menu.at, a);
+    for (i = 0; i < items(); i++) {
+        float dx, dy, way, off;
+        item_box(i, b);
+        dx = b[0] + b[2] / 2 - a[0] - a[2] / 2;
+        dy = b[1] + b[3] / 2 - a[1] - a[3] / 2;
+        way = across ? dx : dy;
+        off = fabsf(across ? dy : dx);
+        if (k & (K_LEFT | K_UP))
+            way = -way;
+        if (way > 1.0f && !(across && off > 1.0f) && way * 4 + off < best) {
+            best = way * 4 + off;
+            to = i;
+        }
+    }
+    s_menu.at = to;
 }
 
 /* Where the mouse is: item, PAGES tabs as -2 - tab, or -1. */
@@ -621,11 +790,21 @@ static void menu(void)
     for (i = 0; i < SLOTS; i++)
         read_slot(i);
     s_menu.sure = -1;
+    s_menu.wait = 0;
+    vexx_keys_use(0);
+    vexx_mouse_camera(0, 0, 0);
     pressed();
     GetCursorPos(&was);
     while (!done) {
-        int k = pressed(), old = s_menu.at, cols = s_menu.page == PAGE_SLOTS ? 6 : 1, down;
+        int k = 0, old = s_menu.at, down;
 
+        if (s_menu.wait) {
+            dirty |= catch_key();
+            pressed();                      /* that key means nothing to the menu */
+            button = 1;
+        } else {
+            k = pressed();
+        }
         if (k & (K_CLOSE | K_BACK)) {
             if (s_menu.sure < 0 || (k & K_CLOSE))
                 break;
@@ -635,19 +814,15 @@ static void menu(void)
             turn_page(k & K_PREV ? -1 : 1);
         else if (k & K_OK)
             done = choose();
-        else if ((k & K_UP) && s_menu.at >= cols)
-            s_menu.at -= cols;
-        else if ((k & K_DOWN) && s_menu.at + cols < items())
-            s_menu.at += cols;
-        else if ((k & (K_LEFT | K_RIGHT)) && cols > 1)
-            s_menu.at += k & K_LEFT ? (s_menu.at % cols ? -1 : 0) : (s_menu.at % cols < cols - 1 ? 1 : 0);
+        else if ((k & (K_UP | K_DOWN)) || ((k & (K_LEFT | K_RIGHT)) && (s_menu.page == PAGE_SLOTS || s_menu.page == PAGE_KEYS)))
+            step(k);
         else if (k & (K_LEFT | K_RIGHT))
-            change((s_menu.page == PAGE_PICTURE ? 0 : OPTIONS_PICTURE) + s_menu.at, k & K_LEFT ? -1 : 1, 0);
+            change(first_option() + s_menu.at, k & K_LEFT ? -1 : 1, 0);
         dirty |= k;
 
         GetCursorPos(&p);
         down = GetForegroundWindow() == wnd && (GetAsyncKeyState(VK_LBUTTON) & 0x8000);
-        if (!done && w && (p.x != was.x || p.y != was.y || (down && !button))) {
+        if (!done && !s_menu.wait && w && (p.x != was.x || p.y != was.y || (down && !button))) {
             POINT q = p;
             ScreenToClient(wnd, &q);
             i = mouse_at(w, h, q);
@@ -684,8 +859,9 @@ static void menu(void)
     }
     vexx_d3d11_overlay(VEXX_OVER_MENU, NULL, 0, 0, 0, 0);
     /* The press that closed the menu must not reach the game. */
-    for (start = GetTickCount64(); held() && GetTickCount64() - start < 1000;)
+    for (start = GetTickCount64(); (held() || xbox_FramebufferKeyDown(VK_LBUTTON)) && GetTickCount64() - start < 1000;)
         Sleep(10);
+    vexx_keys_use(1);
     vexx_thaw();
 }
 
@@ -702,6 +878,7 @@ void vexx_frame(void)
     }
     if (!last) {
         load_settings();
+        vexx_keys_use(1);
         vexx_d3d11_set_aniso(s_value[O_ANISO]);
     }
     f1 = xbox_FramebufferKeyPresses(VK_F1);
@@ -723,6 +900,7 @@ void vexx_frame(void)
     }
     sticks = both;
     apply_mods();
+    vexx_mouse_camera(s_value[O_MOUSE] && vexx_world, s_value[O_MOUSE_SPEED], s_value[O_MOUSE_FLIP]);
     if (vexx_world)
         vexx_world--;
     show_fps();
