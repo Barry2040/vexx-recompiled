@@ -392,7 +392,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     /* GPU renderer; must be registered before the guest submits work. */
     {
         extern void vexx_d3d11_init(void);
+        extern void vexx_settings(void);
         vexx_d3d11_init();
+        vexx_settings();
     }
 
     /* Step 3: Initialize Xbox kernel */

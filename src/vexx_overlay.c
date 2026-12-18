@@ -2,7 +2,9 @@
  * and control settings and mods. F5 saves quickly, F9 loads that again.
  *
  * vexx_frame runs on the title's thread between two frames (vexx_hooks.c).
- * While the menu is open the whole game is frozen and this thread draws. */
+ * While the menu is open the whole game is frozen and this thread draws. When
+ * the picture or the volume changes, the title runs on for a moment, very
+ * slowly and without a pad, so that the change shows behind the menu. */
 
 #define RECOMP_GENERATED_CODE
 #include <windows.h>
@@ -37,7 +39,7 @@ const char *vexx_tr(const char *de, const char *en)
 
 /* ---- Settings ----------------------------------------------------------- */
 
-enum { O_LINES, O_WIDE, O_ANISO, O_FULL, O_FPS, OPTIONS_PICTURE,
+enum { O_LINES, O_WIDE, O_ANISO, O_FULL, O_FPS, O_VOLUME, OPTIONS_PICTURE,
        O_SAFE = OPTIONS_PICTURE, O_LIVES, O_POWER, O_SPEED, OPTIONS_MODS,
        O_MOUSE = OPTIONS_MODS, O_MOUSE_SPEED, O_MOUSE_FLIP, OPTIONS };
 
@@ -54,6 +56,8 @@ static const struct {
                   "Keeps distant floors and walls sharp", 3, { 1, 4, 16 } },
     [O_FULL]  = { "screen", "Vollbild", "Full screen", "Geht auch jederzeit mit F11", "F11 does the same at any time", 2, { 0, 1 } },
     [O_FPS]   = { "fps", "Bildrate anzeigen", "Show frame rate", "Unten rechts im Bild", "In the bottom right corner", 2, { 0, 1 } },
+    [O_VOLUME] = { "volume", "Lautstärke", "Volume", "Musik, Geräusche und Stimmen zusammen",
+                  "Music, effects and voices together", 6, { 0, 20, 40, 60, 80, 100 } },
     [O_SAFE]  = { NULL, "Unverwundbar", "Invulnerable", "Gegner richten keinen Schaden an, Abgründe schon",
                   "Enemies do no damage, falling still does", 2, { 0, 1 } },
     [O_LIVES] = { NULL, "Unendlich Leben", "Endless lives", "Ein verlorenes Leben kommt sofort zurück",
@@ -66,9 +70,10 @@ static const struct {
     [O_MOUSE_SPEED] = { "mouse_speed", "Maustempo", "Mouse speed", NULL, NULL, 6, { 50, 75, 100, 150, 200, 300 } },
     [O_MOUSE_FLIP]  = { "mouse_flip", "Maus hoch, runter", "Mouse up, down", NULL, NULL, 2, { 0, 1 } },
 };
-static int s_value[OPTIONS] = { [O_LINES] = 480, [O_ANISO] = 1, [O_SPEED] = 100, [O_MOUSE] = 1, [O_MOUSE_SPEED] = 100 };
+static int s_value[OPTIONS] = { [O_LINES] = 480, [O_ANISO] = 1, [O_VOLUME] = 100, [O_SPEED] = 100, [O_MOUSE] = 1, [O_MOUSE_SPEED] = 100 };
 
 float vexx_wide = 1.0f;         /* how much wider than 4:3; read in vexx_hooks.c */
+static int s_peek;              /* frames the title still draws before the menu goes on */
 int vexx_world;                 /* frames for which the world still counts as shown; set there */
 
 static const char *ini_path(void)
@@ -91,13 +96,22 @@ static const char *option_text(int o, char *buf)
     case O_WIDE:  return v ? "16:9" : "4:3, Original";
     case O_ANISO: sprintf(buf, "%dx", v); return v > 1 ? buf : T("Original", "Original");
     case O_MOUSE_FLIP: return v ? T("Umgekehrt", "Inverted") : T("Normal", "Normal");
+    case O_VOLUME: if (!v) return T("Stumm", "Muted");  /* fall through */
     case O_MOUSE_SPEED:
     case O_SPEED: sprintf(buf, "%d %%", v); return buf;
     default:      return v ? T("An", "On") : T("Aus", "Off");
     }
 }
 
-static void load_settings(void)
+static void apply_volume(void)
+{
+    extern volatile float mcpx_apu_gain;
+    float v = (float)s_value[O_VOLUME] / 100.0f;
+    mcpx_apu_gain = v * v;              /* closer to what an ear calls half as loud */
+}
+
+/* Before the title starts, whose first film already has sound. */
+void vexx_settings(void)
 {
     const char *e = getenv("VEXX_HEIGHT");
     char line[256];
@@ -127,6 +141,7 @@ static void load_settings(void)
         fclose(f);
     if (e && atoi(e) > 480)             /* the launcher passes this one */
         s_value[O_LINES] = atoi(e);
+    apply_volume();
 }
 
 /* Changes one line and keeps the others, which are the launcher's. NULL drops it. */
@@ -175,6 +190,12 @@ static void apply_picture(int o)
         vexx_d3d11_set_aniso(s_value[o]);
     if (o == O_FULL && s_value[o] != is_fullscreen())
         PostMessageA(vexx_d3d11_window(), WM_KEYDOWN, VK_F11, 0);
+    if (o == O_VOLUME)
+        apply_volume();
+    if (o == O_LINES || o == O_WIDE || o == O_ANISO)
+        s_peek = 3;
+    if (o == O_VOLUME)
+        s_peek = 20;
 }
 
 /* ---- Mods ---------------------------------------------------------------- */
@@ -195,7 +216,7 @@ static void apply_mods(void)
     static int32_t lives = -1;
     uint32_t at;
 
-    MEMF(0x242D2C) = (float)s_value[O_SPEED] / 100.0f;  /* the title's own factor on its frame time */
+    MEMF(0x242D2C) = s_peek ? 0.01f : (float)s_value[O_SPEED] / 100.0f;  /* the title's own factor on its frame time */
     MEM32(0x246E18) = (uint32_t)s_value[O_SAFE];        /* and its own switch, which nothing else sets */
     if ((at = history(LIVES)) != 0) {
         if (s_value[O_LIVES] && (int32_t)MEM32(at) == lives - 1)
@@ -558,7 +579,7 @@ static void draw_options(const Canvas *c)
 
 static void draw_menu(int w, int h)
 {
-    static const char *const names[PAGES][2] = { { "Spielstände", "Saves" }, { "Grafik", "Picture" }, { "Steuerung", "Controls" }, { "Mods", "Mods" } };
+    static const char *const names[PAGES][2] = { { "Spielstände", "Saves" }, { "Bild und Ton", "Picture, sound" }, { "Steuerung", "Controls" }, { "Mods", "Mods" } };
     Canvas c = { 0 };
     RECT r;
     int i, x, y;
@@ -775,8 +796,9 @@ static int mouse_at(int w, int h, POINT p)
     return -1;
 }
 
-static void menu(void)
+static void menu(int again)
 {
+    extern volatile int usb_gamepad_asleep;
     static const WORD still[2];
     HWND wnd = vexx_d3d11_window();
     POINT p, was = { 0 };
@@ -787,13 +809,16 @@ static void menu(void)
     if (!vexx_freeze())
         return;
     xbox_InputSetState(0, still);
-    for (i = 0; i < SLOTS; i++)
-        read_slot(i);
-    s_menu.sure = -1;
-    s_menu.wait = 0;
-    vexx_keys_use(0);
-    vexx_mouse_camera(0, 0, 0);
-    pressed();
+    s_peek = 0;
+    if (!again) {
+        for (i = 0; i < SLOTS; i++)
+            read_slot(i);
+        s_menu.sure = -1;
+        s_menu.wait = 0;
+        vexx_keys_use(0);
+        vexx_mouse_camera(0, 0, 0);
+        pressed();
+    }
     GetCursorPos(&was);
     while (!done) {
         int k = 0, old = s_menu.at, down;
@@ -855,8 +880,14 @@ static void menu(void)
         }
         apply_mods();
         vexx_d3d11_redraw();
+        usb_gamepad_asleep = s_peek;
+        if (s_peek) {
+            vexx_thaw();
+            return;
+        }
         Sleep(15);
     }
+    usb_gamepad_asleep = 0;
     vexx_d3d11_overlay(VEXX_OVER_MENU, NULL, 0, 0, 0, 0);
     /* The press that closed the menu must not reach the game. */
     for (start = GetTickCount64(); (held() || xbox_FramebufferKeyDown(VK_LBUTTON)) && GetTickCount64() - start < 1000;)
@@ -877,9 +908,19 @@ void vexx_frame(void)
         return;                         /* software renderer: no menu */
     }
     if (!last) {
-        load_settings();
         vexx_keys_use(1);
         vexx_d3d11_set_aniso(s_value[O_ANISO]);
+    }
+    if (s_peek) {
+        apply_mods();
+        if (vexx_world)
+            vexx_world--;
+        if (s_peek == 1)
+            menu(1);                    /* stays at 1 when it cannot freeze just now */
+        else
+            s_peek--;
+        last = GetTickCount64();
+        return;
     }
     f1 = xbox_FramebufferKeyPresses(VK_F1);
     f5 = xbox_FramebufferKeyPresses(VK_F5);
@@ -890,7 +931,7 @@ void vexx_frame(void)
     both = both_sticks();
 
     if (f1 || (both && !sticks)) {
-        menu();
+        menu(0);
     } else if ((f5 || f9) && vexx_freeze()) {
         if (f5)
             save_slot(0);

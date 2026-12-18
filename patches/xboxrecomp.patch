@@ -1,8 +1,16 @@
 diff --git a/src/apu/apu_core.c b/src/apu/apu_core.c
-index e54497f..7da0595 100644
+index e54497f..f7ff4ec 100644
 --- a/src/apu/apu_core.c
 +++ b/src/apu/apu_core.c
-@@ -196,6 +196,7 @@ static int apu_mmio_trace(void)
+@@ -53,6 +53,7 @@ uint64_t g_dbg_muted_voices[4] = { 0 };
+ /* Global audio mute — disables all AWD/mixer sound playback */
+ volatile int g_audio_muted = 0;  /* 0 = audio enabled */
+ static volatile int s_device_muted;  /* RECOMP_MUTE: silence at the device only */
++volatile float mcpx_apu_gain = 1.0f; /* the player's volume, on everything that is heard */
+ 
+ void mcpx_apu_set_device_muted(int on)
+ {
+@@ -196,6 +197,7 @@ static int apu_mmio_trace(void)
   * pci_irq_assert, which is an empty stub here, so DirectSound's service
   * routine never ran and no voice completion ever reached it. */
  static volatile LONG s_irq_line;
@@ -10,7 +18,7 @@ index e54497f..7da0595 100644
  
  /* FETINTSTS is not derived from FECTL here. It is latched once, where the
   * front end traps (fe_method), and an ISTS write clears it like any other
-@@ -332,6 +333,7 @@ static void apu_deliver_irq(MCPXAPUState *d)
+@@ -332,6 +334,7 @@ static void apu_deliver_irq(MCPXAPUState *d)
          if (!tib)
              return;
          g_fs_base = tib;
@@ -18,7 +26,20 @@ index e54497f..7da0595 100644
          tib_ready = 1;
      }
  
-@@ -1925,3 +1927,52 @@ static void mixer_render(int16_t frame_buf[][2], int num_samples)
+@@ -933,6 +936,12 @@ void mcpx_apu_monitor_frame(MCPXAPUState *d)
+         mix_into(period, (const int16_t (*)[2])extra, MIXER_FRAME_SAMPLES);
+     }
+ 
++    if (mcpx_apu_gain != 1.0f)
++        for (int i = 0; i < MIXER_FRAME_SAMPLES; i++) {
++            period[i][0] = (int16_t)((float)period[i][0] * mcpx_apu_gain);
++            period[i][1] = (int16_t)((float)period[i][1] * mcpx_apu_gain);
++        }
++
+     /* A period dropped while pacing is stalled never reaches the device,
+      * so it stays out of the dump too. */
+     if (!(xa2_is_active() && d->pace_stalled))
+@@ -1925,3 +1934,52 @@ static void mixer_render(int16_t frame_buf[][2], int num_samples)
      }
      LeaveCriticalSection(&g_mixer_cs);
  }
@@ -1260,10 +1281,28 @@ index 94c6b17..ba503bb 100644
          enable  = hc->reg[HcInterruptEnable / 4];
  
 diff --git a/src/usb/usb_gamepad.c b/src/usb/usb_gamepad.c
-index 1374888..fa2a3de 100644
+index 1374888..ddb6283 100644
 --- a/src/usb/usb_gamepad.c
 +++ b/src/usb/usb_gamepad.c
-@@ -879,3 +879,9 @@ int usb_gamepad_report(int pad, uint8_t *out, int max)
+@@ -803,6 +803,8 @@ static void pad_movie_apply(int pad, uint8_t *out)
+     }
+ }
+ 
++volatile int usb_gamepad_asleep;        /* the title sees pads nobody touches */
++
+ int usb_gamepad_report(int pad, uint8_t *out, int max)
+ {
+     XBOX_INPUT_STATE state;
+@@ -855,7 +857,7 @@ int usb_gamepad_report(int pad, uint8_t *out, int max)
+     /* The synthetic press and the host pad drive pad n from host pad n. */
+     if (pad != 0)
+         synth = 0;
+-    if (xbox_InputGetState((DWORD)pad, &state) != 0) {
++    if (usb_gamepad_asleep || xbox_InputGetState((DWORD)pad, &state) != 0) {
+         out[2] = synth;
+         pad_script_apply(pad, out);
+         pad_movie_apply(pad, out);
+@@ -879,3 +881,9 @@ int usb_gamepad_report(int pad, uint8_t *out, int max)
      pad_movie_apply(pad, out);
      return 20;
  }

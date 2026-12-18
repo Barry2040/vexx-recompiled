@@ -31,7 +31,8 @@
 |---|---|
 | 🚀 **Launcher** | ISO auswählen, warten, spielen. Compiler und Werkzeuge lädt er beim ersten Mal selbst und prüft sie per SHA-256 |
 | 🎨 **Grafik** | 480p bis 4K, wirklich so fein gezeichnet und nicht nur vergrößert. Auf Wunsch Breitbild 16:9 mit mehr Sicht zur Seite und bis zu 16-fach schärfere Texturen. Eigener Direct3D-11-Renderer, Fenster oder Vollbild (F11) |
-| 🧭 **Menü im Spiel** | `F1` öffnet es jederzeit: Spielstände, Grafik, Steuerung und Mods. Grafik ändert sich sofort, ohne Neustart |
+| 🔊 **Ton** | Lautstärke von stumm bis 100 % für Musik, Geräusche und Stimmen zusammen |
+| 🧭 **Menü im Spiel** | `F1` öffnet es jederzeit: Spielstände, Bild und Ton, Steuerung und Mods. Bild und Lautstärke ändern sich sofort hinter dem Menü, ohne Neustart |
 | ⚡ **Tempo** | 60 FPS, in Full HD im offenen Level Timberdale und in 4K in der Haupthalle (gemessen auf einem PC) |
 | 🎮 **Steuerung** | Xbox-Controller oder Tastatur und Maus. Tasten frei belegbar, Kamera mit der Maus, Tempo einstellbar |
 | 💾 **Spielstände** | Wie auf der Konsole, dazu an jeder Stelle: `F5` speichert schnell, `F9` lädt, im Menü gibt es fünf weitere Plätze mit Vorschaubild. Alles liegt im Ordner `saves` |
@@ -56,7 +57,7 @@ Die ISO bleibt unverändert und wird nirgendwohin gesendet. Zum Entfernen einfac
 > Die exe ist nicht signiert. Windows SmartScreen oder ein Virenscanner kann deshalb beim ersten Start warnen.
 
 > [!NOTE]
-> Ab Werk bleibt das Bild im Format 4:3 wie auf der Xbox. Breitbild schaltest du mit `F1` unter „Grafik“ ein. Dabei siehst du mehr von der Spielwelt; Anzeigen sitzen am Bildrand, und alles behält seine Form. Filme bleiben 4:3.
+> Ab Werk bleibt das Bild im Format 4:3 wie auf der Xbox. Breitbild schaltest du mit `F1` unter „Bild und Ton“ ein. Dabei siehst du mehr von der Spielwelt; Anzeigen sitzen am Bildrand, Dialoge stehen mittig, und alles behält seine Form. Filme bleiben 4:3.
 
 > [!NOTE]
 > Schnellspeicher und Plätze gehören zu der Version, mit der sie gemacht wurden. Eine neue Version kann sie ablehnen, die normalen Spielstände des Spiels bleiben gültig. Speichere deshalb vor einem Update auch im Spiel.
@@ -78,7 +79,7 @@ So ist es ab Werk. Mit `F1` unter „Steuerung“ legst du jede Taste selbst fes
 | Schultertasten | `1` `3` |
 | Weiß, Schwarz | `Q` `E` |
 | Start, Back | `Enter` `Rücktaste` |
-| Menü: Spielstände, Grafik, Steuerung, Mods | `F1` (Controller: beide Sticks drücken) |
+| Menü: Spielstände, Bild und Ton, Steuerung, Mods | `F1` (Controller: beide Sticks drücken) |
 | Schnell speichern, laden | `F5` `F9` |
 | Vollbild | `F11` |
 

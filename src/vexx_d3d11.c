@@ -1011,8 +1011,10 @@ static void short_to_full(const Nv2aVertex *v, Nv2aVshOutput *o)
  * What covers the whole width, such as the dark sheet behind the pause menu,
  * has to go on doing that, and what waits outside the picture stays outside.
  * The title draws the display first in a frame, then the sheet of a menu or the
- * bars of a dialogue: until one of those comes, things keep to their edge. */
-static void flat_fit(const Nv2aSurface *s, const Nv2aBatch *b, float *scale, float *shift)
+ * bars of a dialogue: until one of those comes, things keep to their edge.
+ * Returns 1 for the plate of a dialogue. It comes out of the left edge and only
+ * its right end is round; in the middle of a wide picture it needs two. */
+static int flat_fit(const Nv2aSurface *s, const Nv2aBatch *b, float *scale, float *shift)
 {
     extern float vexx_wide;
     extern int vexx_world;
@@ -1025,7 +1027,7 @@ static void flat_fit(const Nv2aSurface *s, const Nv2aBatch *b, float *scale, flo
     *scale = 1.0f;
     *shift = 0.0f;
     if (vexx_wide == 1.0f || !vexx_world || !b->xverts || !b->count || s->width < 640)
-        return;
+        return 0;
     if (frame != vexx_d3d11_flips()) {
         frame = vexx_d3d11_flips();
         in_menu = 0;
@@ -1033,7 +1035,7 @@ static void flat_fit(const Nv2aSurface *s, const Nv2aBatch *b, float *scale, flo
     for (i = 0; i < b->count; i++) {
         const float *p = b->xverts[i].pos;
         if (p[3] != 1.0f && (b->count != 6 || p[3] < 600.0f || p[3] > 680.0f))
-            return;
+            return 0;
         x0 = fminf(x0, p[0]);
         x1 = fmaxf(x1, p[0]);
         y0 = fminf(y0, p[1]);
@@ -1047,19 +1049,24 @@ static void flat_fit(const Nv2aSurface *s, const Nv2aBatch *b, float *scale, flo
             *shift = mid - mid * vexx_wide;
             in_menu = 1;
         }
-        return;
+        return 0;
     }
     if (x0 <= 2.0f && x1 >= width - 2.0f) {
         in_menu |= y0 > 1.0f || y1 < (float)s->height - 1.0f;    /* a bar, not a fade */
-        return;
+        return 0;
     }
     if (w1 != 1.0f || x1 <= 0.0f || x0 >= width)
-        return;
+        return 0;
     c = (x0 + x1) / 2 / width;
     if (!in_menu && (c < 0.36f || c > 0.64f)) {
         *scale = 1.0f / vexx_wide;
         *shift = c > 0.5f ? width - width / vexx_wide : 0.0f;
-        return;
+        return 0;
+    }
+    if (x1 - x0 > mid && x0 < 0.0f && y0 > (float)s->height * 0.7f) {
+        *scale = 1.0f / vexx_wide;
+        *shift = mid - mid / vexx_wide;
+        return 1;
     }
     to0 = mid + (x0 - mid) / vexx_wide;
     to1 = mid + (x1 - mid) / vexx_wide;
@@ -1078,6 +1085,7 @@ static void flat_fit(const Nv2aSurface *s, const Nv2aBatch *b, float *scale, flo
         *scale = (to1 - to0) / (x1 - x0);
         *shift = to0 - x0 * *scale;
     }
+    return 0;
 }
 
 static void draw_batch(const Nv2aSurface *s, const Nv2aBatch *b)
@@ -1096,7 +1104,7 @@ static void draw_batch(const Nv2aSurface *s, const Nv2aBatch *b)
                       lrintf((float)r->scissor[2] * s_scale), lrintf((float)r->scissor[3] * s_scale) };
     uint32_t program, i, n;
     float flat, shift;
-    int st;
+    int st, twin;
 
     if (!c)
         return;
@@ -1217,8 +1225,13 @@ static void draw_batch(const Nv2aSurface *s, const Nv2aBatch *b)
     set_raster(r);
     update_cb(s_ps_cb, &last_ps, &pc, sizeof pc);
     update_cb(s_vs_cb, s_vs_last, vc, sizeof vc);
-    flat_fit(s, b, &flat, &shift);
+    twin = flat_fit(s, b, &flat, &shift);
+    if (twin) {                         /* the right half, then the same mirrored */
+        sc.left = lrintf((float)s->width * 0.5f * s_scale);
+        ID3D11DeviceContext_RSSetScissorRects(s_ctx, 1, &sc);
+    }
 
+again:
     for (i = 0; i < b->count; i += n) {
         Nv2aVshOutput *out;
 
@@ -1229,8 +1242,11 @@ static void draw_batch(const Nv2aSurface *s, const Nv2aBatch *b)
         if (b->xverts) {
             uint32_t k;
             memcpy(out, b->xverts + i, n * sizeof *out);
-            for (k = 0; k < n && flat != 1.0f; k++)
-                out[k].pos[0] = b->xverts[i + k].pos[0] * flat + shift;
+            for (k = 0; k < n && flat != 1.0f; k++) {
+                if (flat < 0.0f)        /* a mirrored triangle would turn its back */
+                    out[k] = b->xverts[i + k - k % 3 + (3 - k % 3) % 3];
+                out[k].pos[0] = out[k].pos[0] * flat + shift;
+            }
         } else {
             uint32_t k;
             for (k = 0; k < n; k++)
@@ -1239,6 +1255,15 @@ static void draw_batch(const Nv2aSurface *s, const Nv2aBatch *b)
         ID3D11DeviceContext_Unmap(s_ctx, (ID3D11Resource *)s_vb, 0);
         ID3D11DeviceContext_Draw(s_ctx, n, s_vb_used);
         s_vb_used += n;
+    }
+    if (twin) {
+        twin = 0;
+        sc.right = sc.left;
+        sc.left = lrintf((float)r->scissor[0] * s_scale);
+        ID3D11DeviceContext_RSSetScissorRects(s_ctx, 1, &sc);
+        flat = -flat;
+        shift = (float)s->width - shift;
+        goto again;
     }
     note_shown(c, s);
 }
