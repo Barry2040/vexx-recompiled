@@ -39,7 +39,7 @@ const char *vexx_tr(const char *de, const char *en)
 
 /* ---- Settings ----------------------------------------------------------- */
 
-enum { O_LINES, O_WIDE, O_ANISO, O_FULL, O_FPS, O_VOLUME, OPTIONS_PICTURE,
+enum { O_LINES, O_WIDE, O_ANISO, O_AA, O_FULL, O_FPS, O_VOLUME, OPTIONS_PICTURE,
        O_SAFE = OPTIONS_PICTURE, O_LIVES, O_POWER, O_SPEED, OPTIONS_MODS,
        O_MOUSE = OPTIONS_MODS, O_MOUSE_SPEED, O_MOUSE_FLIP, OPTIONS };
 
@@ -54,6 +54,8 @@ static const struct {
                   "Widescreen shows more of the world on both sides", 2, { 0, 1 } },
     [O_ANISO] = { "aniso", "Texturfilter", "Texture filter", "Hält Böden und Wände in der Ferne scharf",
                   "Keeps distant floors and walls sharp", 3, { 1, 4, 16 } },
+    [O_AA]    = { "aa", "Kantenglättung", "Anti-aliasing", "Glättet treppige Kanten (FXAA)",
+                  "Smooths jagged edges (FXAA)", 2, { 0, 1 } },
     [O_FULL]  = { "screen", "Vollbild", "Full screen", "Geht auch jederzeit mit F11", "F11 does the same at any time", 2, { 0, 1 } },
     [O_FPS]   = { "fps", "Bildrate anzeigen", "Show frame rate", "Unten rechts im Bild", "In the bottom right corner", 2, { 0, 1 } },
     [O_VOLUME] = { "volume", "Lautstärke", "Volume", "Musik, Geräusche und Stimmen zusammen",
@@ -70,7 +72,7 @@ static const struct {
     [O_MOUSE_SPEED] = { "mouse_speed", "Maustempo", "Mouse speed", NULL, NULL, 6, { 50, 75, 100, 150, 200, 300 } },
     [O_MOUSE_FLIP]  = { "mouse_flip", "Maus hoch, runter", "Mouse up, down", NULL, NULL, 2, { 0, 1 } },
 };
-static int s_value[OPTIONS] = { [O_LINES] = 480, [O_ANISO] = 1, [O_VOLUME] = 100, [O_SPEED] = 100, [O_MOUSE] = 1, [O_MOUSE_SPEED] = 100 };
+static int s_value[OPTIONS] = { [O_LINES] = 480, [O_ANISO] = 1, [O_AA] = 1, [O_VOLUME] = 100, [O_SPEED] = 100, [O_MOUSE] = 1, [O_MOUSE_SPEED] = 100 };
 
 float vexx_wide = 1.0f;         /* how much wider than 4:3; read in vexx_hooks.c */
 static int s_peek;              /* frames the title still draws before the menu goes on */
@@ -188,11 +190,13 @@ static void apply_picture(int o)
         vexx_d3d11_set_height(s_value[o]);
     if (o == O_ANISO)
         vexx_d3d11_set_aniso(s_value[o]);
+    if (o == O_AA)
+        vexx_d3d11_set_fxaa(s_value[o]);
     if (o == O_FULL && s_value[o] != is_fullscreen())
         PostMessageA(vexx_d3d11_window(), WM_KEYDOWN, VK_F11, 0);
     if (o == O_VOLUME)
         apply_volume();
-    if (o == O_LINES || o == O_WIDE || o == O_ANISO)
+    if (o == O_LINES || o == O_WIDE || o == O_ANISO || o == O_AA)
         s_peek = 3;
     if (o == O_VOLUME)
         s_peek = 20;
@@ -422,7 +426,7 @@ static int load_slot(int i)
 
 enum { PAGE_SLOTS, PAGE_PICTURE, PAGE_KEYS, PAGE_MODS, PAGES };
 enum { K_UP = 1, K_DOWN = 2, K_LEFT = 4, K_RIGHT = 8, K_OK = 16, K_BACK = 32, K_PREV = 64, K_NEXT = 128, K_CLOSE = 256 };
-enum { PANEL_W = 800, PANEL_H = 628, CARD_W = 234, CARD_H = 252, BUTTON_W = 113 };
+enum { PANEL_W = 800, PANEL_H = 628, CARD_W = 234, CARD_H = 252, BUTTON_W = 113, ROW = 70 };
 
 static struct {
     int page, at;
@@ -471,9 +475,9 @@ static void item_box(int i, float r[4])
         r[3] = 32;
     } else {
         r[0] = 32;
-        r[1] = 88.0f + (float)i * 76;
+        r[1] = 88.0f + (float)i * ROW;
         r[2] = PANEL_W - 64;
-        r[3] = 68;
+        r[3] = ROW - 6;
     }
 }
 
@@ -573,7 +577,7 @@ static void draw_options(const Canvas *c)
         text(c, r[0] + r[2] - 220, r[1], 200, r[3], 16, FW_SEMIBOLD, DT_RIGHT, on ? MOON : TEXT, s);
     }
     if (s_menu.page == PAGE_MODS)
-        text(c, 32, 88.0f + 4 * 76 + 8, PANEL_W - 64, 24, 14, FW_NORMAL, DT_LEFT, MUTED,
+        text(c, 32, 88.0f + 4 * ROW + 8, PANEL_W - 64, 24, 14, FW_NORMAL, DT_LEFT, MUTED,
              T("Jederzeit an- und ausschaltbar. Beim Beenden gehen alle Mods aus.", "Switch them on and off at any time. Closing the game turns all mods off."));
 }
 
@@ -910,6 +914,7 @@ void vexx_frame(void)
     if (!last) {
         vexx_keys_use(1);
         vexx_d3d11_set_aniso(s_value[O_ANISO]);
+        vexx_d3d11_set_fxaa(s_value[O_AA]);
     }
     if (s_peek) {
         apply_mods();

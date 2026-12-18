@@ -23,5 +23,6 @@ void vexx_d3d11_redraw(void);
 void vexx_d3d11_thumb(uint32_t *out, int w, int h);
 void vexx_d3d11_forget(void);
 void vexx_d3d11_set_height(int lines);
+void vexx_d3d11_set_fxaa(int on);
 
 #endif

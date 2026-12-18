@@ -12,7 +12,7 @@ Macht aus deiner eigenen Xbox-Disc-Kopie von VEXX ein Windows-Programm. Dieses P
 2. `VEXX Launcher.exe` starten.
 3. ISO auswählen und warten, bis „Spielen“ erscheint.
 
-**Im Spiel:** `F1` öffnet das Menü mit Spielständen, Bild und Ton (bis 4K, Breitbild, Lautstärke), Steuerung (eigene Tasten, Maus-Kamera) und Mods. `F5` speichert schnell, `F9` lädt. Diese Schnellspeicher gehören zur jeweiligen Version; speichere vor einem Update auch im Spiel selbst.
+**Im Spiel:** `F1` öffnet das Menü mit Spielständen, Bild und Ton (bis 4K, Breitbild, Kantenglättung, Lautstärke), Steuerung (eigene Tasten, Maus-Kamera) und Mods. `F5` speichert schnell, `F9` lädt. Diese Schnellspeicher gehören zur jeweiligen Version; speichere vor einem Update auch im Spiel selbst.
 
 Spielstände liegen in `saves`, Protokolle in `logs`. Zum Entfernen den Ordner löschen.
 
@@ -24,7 +24,7 @@ Turns your own Xbox disc image of VEXX into a Windows program. This package cont
 
 **How to** unpack this package to a folder you can write to, start `VEXX Launcher.exe`, choose your ISO and wait for "Play".
 
-**In the game:** `F1` opens the menu with saved states, picture and sound (up to 4K, widescreen, volume), controls (your own keys, mouse camera) and mods. `F5` saves quickly, `F9` loads. These states belong to the version that made them; before an update, also save in the game itself.
+**In the game:** `F1` opens the menu with saved states, picture and sound (up to 4K, widescreen, anti-aliasing, volume), controls (your own keys, mouse camera) and mods. `F5` saves quickly, `F9` loads. These states belong to the version that made them; before an update, also save in the game itself.
 
 Saved games are in `saves`, logs in `logs`. To remove everything, delete the folder.
 

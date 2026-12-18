@@ -30,7 +30,7 @@
 | | |
 |---|---|
 | 🚀 **Launcher** | ISO auswählen, warten, spielen. Compiler und Werkzeuge lädt er beim ersten Mal selbst und prüft sie per SHA-256 |
-| 🎨 **Grafik** | 480p bis 4K, wirklich so fein gezeichnet und nicht nur vergrößert. Auf Wunsch Breitbild 16:9 mit mehr Sicht zur Seite und bis zu 16-fach schärfere Texturen. Eigener Direct3D-11-Renderer, Fenster oder Vollbild (F11) |
+| 🎨 **Grafik** | 480p bis 4K, wirklich so fein gezeichnet und nicht nur vergrößert. Auf Wunsch Breitbild 16:9 mit mehr Sicht zur Seite, bis zu 16-fach schärfere Texturen und Kantenglättung (FXAA). Eigener Direct3D-11-Renderer, Fenster oder Vollbild (F11) |
 | 🔊 **Ton** | Lautstärke von stumm bis 100 % für Musik, Geräusche und Stimmen zusammen |
 | 🧭 **Menü im Spiel** | `F1` öffnet es jederzeit: Spielstände, Bild und Ton, Steuerung und Mods. Bild und Lautstärke ändern sich sofort hinter dem Menü, ohne Neustart |
 | ⚡ **Tempo** | 60 FPS, in Full HD im offenen Level Timberdale und in 4K in der Haupthalle (gemessen auf einem PC) |
