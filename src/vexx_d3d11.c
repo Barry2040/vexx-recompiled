@@ -54,11 +54,11 @@ static ID3D11PixelShader *s_blit_ps;
 static ID3D11SamplerState *s_blit_smp;
 static ID3D11BlendState *s_blit_blend;          /* NULL: copy */
 static ID3D11PixelShader *s_blit_with;          /* NULL: s_blit_ps */
-static ID3D11PixelShader *s_fxaa_ps;
+static ID3D11PixelShader *s_fxaa_ps, *s_sharp_ps;
 static ID3D11Texture2D *s_aa;                   /* the frame after FXAA, as big as a surface */
 static ID3D11ShaderResourceView *s_aa_srv;
 static ID3D11RenderTargetView *s_aa_rtv;
-static int s_fxaa;
+static int s_fxaa, s_vsync;
 static UINT s_aniso = 1;                        /* 1 is off */
 static uint32_t s_frame;
 
@@ -211,6 +211,7 @@ static void blit(ID3D11ShaderResourceView *from, float w, float h,
             v[i].pos[3] = 1.0f;
             v[i].tex[0][0] = corner[i][0] * w / SURF_W;
             v[i].tex[0][1] = corner[i][1] * h / SURF_H;
+            v[i].tex[0][2] = s_scale;   /* texels to one pixel of the console, for k_sharp */
         }
         ID3D11DeviceContext_Unmap(s_ctx, (ID3D11Resource *)s_vb, 0);
         ID3D11DeviceContext_Draw(s_ctx, 6, s_vb_used);
@@ -1437,8 +1438,13 @@ static void show(ColorSurf *c, const Nv2aSurface *s)
     if (c) {
         float sw = (float)(s->pitch / s->bytes_per_pixel), sh = 480.0f * (float)s->aa_sy;
         ID3D11ShaderResourceView *from = c->srv;
-        if (s_fxaa && s_aa_rtv) {       /* at the size it was drawn, before it is scaled */
-            s_blit_with = s_fxaa_ps;
+        /* At the size it was drawn, before it is scaled: a film or a loading
+         * screen gets sharpened, since it comes at the console's size; the
+         * world gets its edges smoothed. */
+        extern int vexx_world;
+        ID3D11PixelShader *pass = vexx_world ? (s_fxaa ? s_fxaa_ps : NULL) : s_scale > 1.0f ? s_sharp_ps : NULL;
+        if (pass && s_aa_rtv) {
+            s_blit_with = pass;
             blit(c->srv, sw, sh, s_aa_rtv, 0, 0, sw * s_scale, sh * s_scale);
             s_blit_with = NULL;
             from = s_aa_srv;
@@ -1447,7 +1453,7 @@ static void show(ColorSurf *c, const Nv2aSurface *s)
     }
     for (i = 0; i < VEXX_OVERLAYS; i++)
         draw_overlay(i);
-    IDXGISwapChain1_Present(s_win.chain, 0, 0);
+    IDXGISwapChain1_Present(s_win.chain, (UINT)s_vsync, 0);
 }
 
 static void d3d_present_sync(void)
@@ -1518,6 +1524,18 @@ static const char k_fxaa[] =
     "float f=(((near1?e1:e2)<0)!=((m-le)<0))?0.5-min(a,b)/(a+b):0;\n"
     "float avg=(2*(n+s+e+w)+nw+ne+sw+se)/12,k=saturate(abs(avg-m)/range);k=(-2*k+3)*k*k;f=max(f,k*k*0.75);\n"
     "if(horz)u.y+=f*st;else u.x+=f*st;return T.SampleLevel(S,u,0);}\n";
+
+/* Contrast-adaptive sharpening after AMD's CAS, over one pixel of the
+ * console: little where the picture is already sharp, more where it is soft. */
+static const char k_sharp[] =
+    "Texture2D T:register(t0);SamplerState S:register(s0);\n"
+    "float4 main(float4 p:SV_Position,float4 d0:D0,float4 d1:D1,float4 fog:FOG,float4 t0:T0):SV_Target{\n"
+    "float W,H;T.GetDimensions(W,H);float2 r=float2(t0.z/W,t0.z/H),u=t0.xy;\n"
+    "float4 c=T.SampleLevel(S,u,0);float3 n=T.SampleLevel(S,u-float2(0,r.y),0).rgb,s=T.SampleLevel(S,u+float2(0,r.y),0).rgb;\n"
+    "float3 e=T.SampleLevel(S,u+float2(r.x,0),0).rgb,w=T.SampleLevel(S,u-float2(r.x,0),0).rgb;\n"
+    "float3 lo=min(c.rgb,min(min(n,s),min(e,w))),hi=max(c.rgb,max(max(n,s),max(e,w)));\n"
+    "float3 a=sqrt(saturate(min(lo,1-hi)/max(hi,1e-4)))*(-1.0/6.5);\n"
+    "return float4(saturate((c.rgb+(n+s+e+w)*a)/(1+4*a)),c.a);}\n";
 
 static ID3D11Buffer *make_dynamic(UINT bytes, UINT bind)
 {
@@ -1594,6 +1612,12 @@ static int make_device(void)
     else
         fprintf(stderr, "[D3D11] FXAA shader failed: %s\n", err ? (const char *)ID3D10Blob_GetBufferPointer(err) : "?");
     RELEASE(code); RELEASE(err);
+    if (SUCCEEDED(D3DCompile(k_sharp, sizeof k_sharp - 1, "sharp", NULL, NULL, "main", "ps_4_0", 0, 0, &code, &err)))
+        ID3D11Device_CreatePixelShader(s_dev, ID3D10Blob_GetBufferPointer(code), ID3D10Blob_GetBufferSize(code),
+                                       NULL, &s_sharp_ps);
+    else
+        fprintf(stderr, "[D3D11] sharpening shader failed: %s\n", err ? (const char *)ID3D10Blob_GetBufferPointer(err) : "?");
+    RELEASE(code); RELEASE(err);
     ID3D11Device_CreateSamplerState(s_dev, &sd, &s_blit_smp);
     s_scale = scale_of(height);
     s_vb = make_dynamic(VB_VERTS * sizeof(Nv2aVshOutput), D3D11_BIND_VERTEX_BUFFER);
@@ -1632,6 +1656,7 @@ LONG vexx_d3d11_flips(void) { return s_flips; }
 void vexx_d3d11_set_aspect(float aspect) { s_aspect = aspect; s_aspect_at = (LONG64)GetTickCount64(); }
 void vexx_d3d11_set_aniso(int level) { s_aniso = (UINT)level; }
 void vexx_d3d11_set_fxaa(int on) { s_fxaa = on && s_fxaa_ps; }
+void vexx_d3d11_set_vsync(int on) { s_vsync = on; }
 
 /* The last frame again, with the overlays as they are now. */
 void vexx_d3d11_redraw(void)

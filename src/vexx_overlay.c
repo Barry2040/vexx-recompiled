@@ -39,7 +39,7 @@ const char *vexx_tr(const char *de, const char *en)
 
 /* ---- Settings ----------------------------------------------------------- */
 
-enum { O_LINES, O_WIDE, O_ANISO, O_AA, O_FULL, O_FPS, O_VOLUME, OPTIONS_PICTURE,
+enum { O_LINES, O_WIDE, O_ANISO, O_AA, O_FULL, O_VSYNC, O_FPS, O_VOLUME, OPTIONS_PICTURE,
        O_SAFE = OPTIONS_PICTURE, O_LIVES, O_POWER, O_SPEED, OPTIONS_MODS,
        O_MOUSE = OPTIONS_MODS, O_MOUSE_SPEED, O_MOUSE_FLIP, OPTIONS };
 
@@ -57,9 +57,11 @@ static const struct {
     [O_AA]    = { "aa", "Kantenglättung", "Anti-aliasing", "Glättet treppige Kanten (FXAA)",
                   "Smooths jagged edges (FXAA)", 2, { 0, 1 } },
     [O_FULL]  = { "screen", "Vollbild", "Full screen", "Geht auch jederzeit mit F11", "F11 does the same at any time", 2, { 0, 1 } },
+    [O_VSYNC] = { "vsync", "Bildabgleich (VSync)", "Vertical sync", "Verhindert Risse im Bild, kann in 4K Bilder kosten",
+                  "Stops tearing, may cost frames at 4K", 2, { 0, 1 } },
     [O_FPS]   = { "fps", "Bildrate anzeigen", "Show frame rate", "Unten rechts im Bild", "In the bottom right corner", 2, { 0, 1 } },
-    [O_VOLUME] = { "volume", "Lautstärke", "Volume", "Musik, Geräusche und Stimmen zusammen",
-                  "Music, effects and voices together", 6, { 0, 20, 40, 60, 80, 100 } },
+    [O_VOLUME] = { "volume", "Lautstärke", "Volume", "Alles zusammen; einzeln im Spiel unter Options, Sound",
+                  "All of it; one by one in the game's Options, Sound", 6, { 0, 20, 40, 60, 80, 100 } },
     [O_SAFE]  = { NULL, "Unverwundbar", "Invulnerable", "Gegner richten keinen Schaden an, Abgründe schon",
                   "Enemies do no damage, falling still does", 2, { 0, 1 } },
     [O_LIVES] = { NULL, "Unendlich Leben", "Endless lives", "Ein verlorenes Leben kommt sofort zurück",
@@ -192,6 +194,8 @@ static void apply_picture(int o)
         vexx_d3d11_set_aniso(s_value[o]);
     if (o == O_AA)
         vexx_d3d11_set_fxaa(s_value[o]);
+    if (o == O_VSYNC)
+        vexx_d3d11_set_vsync(s_value[o]);
     if (o == O_FULL && s_value[o] != is_fullscreen())
         PostMessageA(vexx_d3d11_window(), WM_KEYDOWN, VK_F11, 0);
     if (o == O_VOLUME)
@@ -426,7 +430,7 @@ static int load_slot(int i)
 
 enum { PAGE_SLOTS, PAGE_PICTURE, PAGE_KEYS, PAGE_MODS, PAGES };
 enum { K_UP = 1, K_DOWN = 2, K_LEFT = 4, K_RIGHT = 8, K_OK = 16, K_BACK = 32, K_PREV = 64, K_NEXT = 128, K_CLOSE = 256 };
-enum { PANEL_W = 800, PANEL_H = 628, CARD_W = 234, CARD_H = 252, BUTTON_W = 113, ROW = 70 };
+enum { PANEL_W = 800, PANEL_H = 628, CARD_W = 234, CARD_H = 252, BUTTON_W = 113, ROW = 62 };
 
 static struct {
     int page, at;
@@ -571,8 +575,8 @@ static void draw_options(const Canvas *c)
         float r[4];
         item_box(i, r);
         box(c, r[0], r[1], r[2], r[3], on ? MOONLIT : PLATE, on ? MOON : EDGE);
-        text(c, r[0] + 20, r[1] + 8, 480, 28, 17, FW_SEMIBOLD, DT_LEFT, TEXT, T(k_options[o].de, k_options[o].en));
-        text(c, r[0] + 20, r[1] + 35, 520, 24, 14, FW_NORMAL, DT_LEFT, QUIET, T(k_options[o].hint_de, k_options[o].hint_en));
+        text(c, r[0] + 20, r[1] + 5, 480, 28, 17, FW_SEMIBOLD, DT_LEFT, TEXT, T(k_options[o].de, k_options[o].en));
+        text(c, r[0] + 20, r[1] + 31, 520, 24, 14, FW_NORMAL, DT_LEFT, QUIET, T(k_options[o].hint_de, k_options[o].hint_en));
         snprintf(s, sizeof s, on ? "‹  %s  ›" : "%s", option_text(o, buf));
         text(c, r[0] + r[2] - 220, r[1], 200, r[3], 16, FW_SEMIBOLD, DT_RIGHT, on ? MOON : TEXT, s);
     }
@@ -915,6 +919,7 @@ void vexx_frame(void)
         vexx_keys_use(1);
         vexx_d3d11_set_aniso(s_value[O_ANISO]);
         vexx_d3d11_set_fxaa(s_value[O_AA]);
+        vexx_d3d11_set_vsync(s_value[O_VSYNC]);
     }
     if (s_peek) {
         apply_mods();
