@@ -37,7 +37,7 @@
 | 🎮 **Steuerung** | Xbox-Controller oder Tastatur und Maus. Tasten frei belegbar, Kamera mit der Maus, Tempo einstellbar |
 | 💾 **Spielstände** | Wie auf der Konsole, dazu an jeder Stelle: `F5` speichert schnell, `F9` lädt, im Menü gibt es fünf weitere Plätze mit Vorschaubild. Alles liegt im Ordner `saves` |
 | 🧩 **Mods** | Unverwundbar, unendlich Leben, volle Kraft und Spieltempo von 50 bis 200 %. Im Menü jederzeit an- und ausschaltbar; beim Beenden gehen alle aus |
-| 🌐 **Sprachen** | Im Spiel Englisch, Deutsch, Französisch, Spanisch, Italienisch und Portugiesisch; Launcher auf Deutsch und Englisch |
+| 🌐 **Sprachen** | Im Spiel Englisch, Deutsch, Französisch, Spanisch, Italienisch und Portugiesisch. Der Launcher spricht dieselben sechs Sprachen und wechselt mit der Sprache, die du fürs Spiel wählst; ab Werk Englisch |
 
 ## 🚀 Loslegen
 

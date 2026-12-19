@@ -60,8 +60,69 @@ class Launcher
         new[] { "1", "English", "en" }, new[] { "3", "Deutsch", "de" }, new[] { "4", "Français", "fr" },
         new[] { "5", "Español", "es" }, new[] { "6", "Italiano", "it" }, new[] { "9", "Português", "pt" } };
 
-    static readonly bool German = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de";
-    static string T(string de, string en) { return German ? de : en; }
+    // The launcher speaks the language chosen for the game; English until one is chosen.
+    static string ui = "en";
+    static readonly string[] Others = { "fr", "es", "it", "pt" };
+    static string T(string de, string en)
+    {
+        string[] o;
+        if (ui == "de") return de;
+        return ui != "en" && Texts.TryGetValue(en, out o) ? o[Array.IndexOf(Others, ui)] : en;
+    }
+    // English text in French, Spanish, Italian and Portuguese, the order of Others.
+    static readonly Dictionary<string, string[]> Texts = new Dictionary<string, string[]> {
+        { "The launcher is already running.", new[] { "Le launcher est déjà ouvert.", "El launcher ya está abierto.", "Il launcher è già aperto.", "O launcher já está aberto." } },
+        { "The Xbox game, running natively on your PC", new[] { "Le jeu Xbox, en natif sur ton PC", "El juego de Xbox, nativo en tu PC", "Il gioco Xbox, nativo sul tuo PC", "O jogo da Xbox, nativo no teu PC" } },
+        { "Saved games", new[] { "Sauvegardes", "Partidas", "Salvataggi", "Jogos guardados" } },
+        { "Logs", new[] { "Journaux", "Registros", "Log", "Registos" } },
+        { "Set up again", new[] { "Réinstaller", "Reinstalar", "Reinstalla", "Reinstalar" } },
+        { "Choose your disc image", new[] { "Choisis ton image disque", "Elige tu imagen de disco", "Scegli l'immagine del disco", "Escolhe a tua imagem de disco" } },
+        { "You need the ISO of your European VEXX disc. The launcher downloads about 240 MB of tools once, builds the game from your ISO and needs about 4 GB of space. Your ISO is not changed and is not sent anywhere.", new[] { "Il te faut l'ISO de ton disque VEXX européen. Le launcher télécharge une seule fois environ 240 Mo d'outils, construit le jeu à partir de ton ISO et a besoin d'environ 4 Go d'espace. Ton ISO n'est pas modifiée et n'est envoyée nulle part.", "Necesitas la ISO de tu disco europeo de VEXX. El launcher descarga una sola vez unos 240 MB de herramientas, crea el juego a partir de tu ISO y necesita unos 4 GB de espacio. Tu ISO no se modifica ni se envía a ningún sitio.", "Ti serve la ISO del tuo disco europeo di VEXX. Il launcher scarica una sola volta circa 240 MB di strumenti, crea il gioco dalla tua ISO e richiede circa 4 GB di spazio. La tua ISO non viene modificata né inviata da nessuna parte.", "Precisas da ISO do teu disco europeu de VEXX. O launcher descarrega uma única vez cerca de 240 MB de ferramentas, cria o jogo a partir da tua ISO e precisa de cerca de 4 GB de espaço. A tua ISO não é alterada nem enviada para lado nenhum." } },
+        { "or drop the file on this window", new[] { "ou glisse le fichier dans cette fenêtre", "o arrastra el archivo a esta ventana", "oppure trascina il file in questa finestra", "ou arrasta o ficheiro para esta janela" } },
+        { "Setting up VEXX", new[] { "Installation de VEXX", "Instalando VEXX", "Installazione di VEXX", "A instalar o VEXX" } },
+        { "Cancel", new[] { "Annuler", "Cancelar", "Annulla", "Cancelar" } },
+        { "Game", new[] { "Jeu", "Juego", "Gioco", "Jogo" } },
+        { "Controls", new[] { "Commandes", "Controles", "Comandi", "Controlos" } },
+        { "Display", new[] { "Affichage", "Pantalla", "Schermo", "Ecrã" } },
+        { "Resolution", new[] { "Résolution", "Resolución", "Risoluzione", "Resolução" } },
+        { "Move", new[] { "Se déplacer", "Moverse", "Muoversi", "Mover" } },
+        { "Camera", new[] { "Caméra", "Cámara", "Telecamera", "Câmara" } },
+        { "Mouse", new[] { "Souris", "Ratón", "Mouse", "Rato" } },
+        { "Triggers", new[] { "Gâchettes", "Gatillos", "Grilletti", "Gatilhos" } },
+        { "White, Black", new[] { "Blanc, Noir", "Blanco, Negro", "Bianco, Nero", "Branco, Preto" } },
+        { "Enter Backspace", new[] { "Entrée Retour", "Intro Retroceso", "Invio Backspace", "Enter Retrocesso" } },
+        { "Menu, full screen", new[] { "Menu, plein écran", "Menú, pantalla completa", "Menu, schermo intero", "Menu, ecrã inteiro" } },
+        { "Save, load", new[] { "Sauver, charger", "Guardar, cargar", "Salva, carica", "Guardar, carregar" } },
+        { "Change them in the game with F1. Pads work too", new[] { "À changer dans le jeu avec F1. Les manettes marchent aussi", "Se cambian en el juego con F1. También funciona con mando", "Si cambiano nel gioco con F1. Funziona anche il controller", "Mudam-se no jogo com F1. Também funciona com comando" } },
+        { "Download tools", new[] { "Télécharger les outils", "Descargar herramientas", "Scaricare gli strumenti", "Descarregar ferramentas" } },
+        { "Unpack ISO", new[] { "Extraire l'ISO", "Extraer la ISO", "Estrarre la ISO", "Extrair a ISO" } },
+        { "Translate game code", new[] { "Traduire le code du jeu", "Traducir el código del juego", "Tradurre il codice del gioco", "Traduzir o código do jogo" } },
+        { "Build program", new[] { "Construire le programme", "Compilar el programa", "Compilare il programma", "Compilar o programa" } },
+        { "Window", new[] { "Fenêtre", "Ventana", "Finestra", "Janela" } },
+        { "Full screen", new[] { "Plein écran", "Pantalla completa", "Schermo intero", "Ecrã inteiro" } },
+        { "Game language: ", new[] { "Langue du jeu : ", "Idioma del juego: ", "Lingua del gioco: ", "Idioma do jogo: " } },
+        { "Build the program again", new[] { "Reconstruire le programme", "Volver a compilar el programa", "Ricompilare il programma", "Compilar o programa de novo" } },
+        { "The game data is already here. Only the program is built again; your saved games are kept.", new[] { "Les données du jeu sont déjà là. Seul le programme est reconstruit, tes sauvegardes sont conservées.", "Los datos del juego ya están aquí. Solo se vuelve a compilar el programa; tus partidas se conservan.", "I dati del gioco ci sono già. Viene ricompilato solo il programma, i tuoi salvataggi restano.", "Os dados do jogo já cá estão. Só o programa é compilado de novo; os teus jogos guardados mantêm-se." } },
+        { "Build now", new[] { "Construire", "Compilar ahora", "Compila ora", "Compilar agora" } },
+        { "Choose ISO", new[] { "Choisir l'ISO", "Elegir ISO", "Scegli la ISO", "Escolher ISO" } },
+        { "Play", new[] { "Jouer", "Jugar", "Gioca", "Jogar" } },
+        { "VEXX is running", new[] { "VEXX est lancé", "VEXX está en marcha", "VEXX è in esecuzione", "O VEXX está a correr" } },
+        { "Setting not saved: ", new[] { "Réglage non enregistré : ", "Ajuste no guardado: ", "Impostazione non salvata: ", "Definição não guardada: " } },
+        { "Choose the VEXX ISO", new[] { "Choisir l'ISO de VEXX", "Elegir la ISO de VEXX", "Scegli la ISO di VEXX", "Escolher a ISO do VEXX" } },
+        { "Disc image", new[] { "Image disque", "Imagen de disco", "Immagine del disco", "Imagem de disco" } },
+        { "All files", new[] { "Tous les fichiers", "Todos los archivos", "Tutti i file", "Todos os ficheiros" } },
+        { "This is not the European release of VEXX. Other releases are not supported yet.", new[] { "Ce n'est pas la version européenne de VEXX. Les autres versions ne sont pas encore prises en charge.", "Esta no es la versión europea de VEXX. Las demás versiones aún no son compatibles.", "Questa non è la versione europea di VEXX. Le altre versioni non sono ancora supportate.", "Esta não é a versão europeia do VEXX. As outras versões ainda não são suportadas." } },
+        { "This file is not a readable Xbox disc image, or it is incomplete.", new[] { "Ce fichier n'est pas une image disque Xbox lisible, ou il est incomplet.", "Este archivo no es una imagen de disco de Xbox legible, o está incompleto.", "Questo file non è un'immagine di disco Xbox leggibile, oppure è incompleto.", "Este ficheiro não é uma imagem de disco Xbox legível, ou está incompleto." } },
+        { "There is not enough disk space. Free about 4 GB and try again.", new[] { "Il n'y a pas assez d'espace disque. Libère environ 4 Go et réessaie.", "No hay espacio suficiente en el disco. Libera unos 4 GB e inténtalo de nuevo.", "Lo spazio su disco non basta. Libera circa 4 GB e riprova.", "Não há espaço suficiente no disco. Liberta cerca de 4 GB e tenta de novo." } },
+        { "A download arrived damaged. Try again.", new[] { "Un téléchargement est arrivé endommagé. Réessaie.", "Una descarga llegó dañada. Inténtalo de nuevo.", "Un download è arrivato danneggiato. Riprova.", "Uma transferência chegou danificada. Tenta de novo." } },
+        { "The tools could not be downloaded. Check your internet connection and try again.", new[] { "Impossible de télécharger les outils. Vérifie ta connexion Internet et réessaie.", "No se pudieron descargar las herramientas. Comprueba tu conexión a Internet e inténtalo de nuevo.", "Non è stato possibile scaricare gli strumenti. Controlla la connessione a Internet e riprova.", "Não foi possível descarregar as ferramentas. Verifica a tua ligação à Internet e tenta de novo." } },
+        { "The launcher may not write to this folder. Move it to your Documents folder, for example.", new[] { "Le launcher n'a pas le droit d'écrire dans ce dossier. Déplace-le par exemple dans « Documents ».", "El launcher no puede escribir en esta carpeta. Muévelo, por ejemplo, a «Documentos».", "Il launcher non può scrivere in questa cartella. Spostalo per esempio in «Documenti».", "O launcher não pode escrever nesta pasta. Move-o, por exemplo, para «Documentos»." } },
+        { "Setup failed. The logs have the details. ", new[] { "L'installation a échoué. Les détails sont dans les journaux. ", "La instalación ha fallado. Los detalles están en los registros. ", "L'installazione non è riuscita. I dettagli sono nei log. ", "A instalação falhou. Os detalhes estão nos registos. " } },
+        { "unpacking", new[] { "extraction", "extrayendo", "estrazione", "a extrair" } },
+        { "VEXX is still being set up. Cancel and quit?", new[] { "VEXX est encore en cours d'installation. Annuler et quitter ?", "VEXX aún se está instalando. ¿Cancelar y salir?", "VEXX è ancora in installazione. Annullare e uscire?", "O VEXX ainda está a ser instalado. Cancelar e sair?" } },
+        { "VEXX ended unexpectedly. The log vexx.log shows what happened.", new[] { "VEXX s'est fermé de façon inattendue. Le journal vexx.log montre ce qui s'est passé.", "VEXX se cerró de forma inesperada. El registro vexx.log muestra lo que pasó.", "VEXX si è chiuso inaspettatamente. Il log vexx.log mostra cosa è successo.", "O VEXX fechou inesperadamente. O registo vexx.log mostra o que aconteceu." } },
+        { "VEXX could not be started: ", new[] { "Impossible de lancer VEXX : ", "No se pudo iniciar VEXX: ", "Impossibile avviare VEXX: ", "Não foi possível iniciar o VEXX: " } },
+    };
 
     readonly Window w;
     readonly Dictionary<string, TextBlock> steps = new Dictionary<string, TextBlock>();
@@ -100,48 +161,14 @@ class Launcher
                                                         BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
         LoadSettings();
 
-        Text("Tagline").Text = T("Das Xbox-Spiel, nativ auf deinem PC", "The Xbox game, running natively on your PC");
-        Btn("Saves").Content = T("Spielstände öffnen", "Open saved games");
-        Btn("Log").Content = T("Protokolle öffnen", "Open logs");
-        Btn("Reinstall").Content = T("Aus ISO neu einrichten", "Set up again from ISO");
-        Text("InstallTitle").Text = T("Wähle deine Disc-Kopie", "Choose your disc image");
-        Text("InstallText").Text = T(
-            "Du brauchst die ISO deiner europäischen VEXX-Disc. Der Launcher lädt einmalig etwa 240 MB Werkzeuge, baut aus der ISO das Spiel und braucht dafür rund 4 GB Platz. Deine ISO bleibt unverändert und wird nirgendwohin gesendet.",
-            "You need the ISO of your European VEXX disc. The launcher downloads about 240 MB of tools once, builds the game from your ISO and needs about 4 GB of space. Your ISO is not changed and is not sent anywhere.");
-        Text("DropHint").Text = T("oder die Datei in dieses Fenster ziehen", "or drop the file on this window");
-        Text("WorkTitle").Text = T("VEXX wird eingerichtet", "Setting up VEXX");
-        Btn("Cancel").Content = T("Abbrechen", "Cancel");
-        Text("LanguageLabel").Text = T("Sprache im Spiel", "Game language");
-        Text("ScreenLabel").Text = T("Anzeige", "Display");
-        Text("LinesLabel").Text = T("Auflösung", "Resolution");
-
-        // The keys as they come, vexx_keys_reset in src/vexx_input.c.
-        foreach (var k in new[] {
-            new[] { T("Laufen", "Move"), "W A S D" }, new[] { T("Kamera", "Camera"), T("Maus", "Mouse") },
-            new[] { "A, B, X, Y", "Z X C V" }, new[] { T("Schultertasten", "Triggers"), "1 3" },
-            new[] { T("Weiß, Schwarz", "White, Black"), "Q E" }, new[] { "Start, Back", T("Enter Rücktaste", "Enter Backspace") },
-            new[] { T("Menü, Vollbild", "Menu, full screen"), "F1 F11" },
-            new[] { T("Sichern, Laden", "Save, load"), "F5 F9" } })
-        {
-            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
-            row.Children.Add(new TextBlock { Text = k[0], Width = 120, FontSize = 13, Foreground = Look("Quiet"), VerticalAlignment = VerticalAlignment.Center });
-            foreach (var key in k[1].Split(' '))
-                row.Children.Add(new Border { Style = (Style)w.FindResource("Cap"), HorizontalAlignment = HorizontalAlignment.Left,
-                    Child = new TextBlock { Text = key, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
-            row.LastChildFill = false;
-            Get<StackPanel>("Keys").Children.Add(row);
-        }
-        Get<StackPanel>("Keys").Children.Add(new TextBlock {
-            Text = T("Ändern im Spiel mit F1. Controller geht auch", "Change them in the game with F1. Pads work too"),
-            FontSize = 13, Foreground = Look("Muted"), Margin = new Thickness(0, 8, 0, 0) });
-
-        var names = new[] { T("Werkzeuge laden", "Download tools"), T("ISO entpacken", "Unpack ISO"),
-                            T("Spielcode übersetzen", "Translate game code"), T("Programm bauen", "Build program") };
+        var version = ReadLine("version.txt");
+        if (version != null) Text("Version").Text = "Version " + version;
         for (int i = 0; i < StepKeys.Length; i++)
         {
-            steps[StepKeys[i]] = new TextBlock { Text = names[i], LineHeight = 20, Margin = new Thickness(0, 0, 0, 8) };
+            steps[StepKeys[i]] = new TextBlock { LineHeight = 20, Margin = new Thickness(0, 0, 0, 8) };
             Get<StackPanel>("Steps").Children.Add(steps[StepKeys[i]]);
         }
+        Words();
         ShowSettings();
 
         Btn("Pick").Click += delegate { if (NeedsUpdate()) Install(null); else Pick(); };
@@ -150,6 +177,8 @@ class Launcher
         Btn("Play").Click += delegate { Play(); };
         Btn("Saves").Click += delegate { Open("saves"); };
         Btn("Log").Click += delegate { Open("logs"); };
+        foreach (var tab in new[] { "GameTab", "KeysTab" })
+            Get<RadioButton>(tab).Checked += delegate { if (w.IsLoaded) Show(Text("PlayNote").Text); };
         w.DragOver += delegate(object s, DragEventArgs e) {
             e.Effects = cancel == null && game == null && e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
             e.Handled = true; };
@@ -163,6 +192,47 @@ class Launcher
         Show("");
     }
 
+    // Every text that does not depend on the state; Show does the rest.
+    void Words()
+    {
+        Text("Tagline").Text = T("Das Xbox-Spiel, nativ auf deinem PC", "The Xbox game, running natively on your PC");
+        Btn("Saves").Content = T("Spielstände", "Saved games");
+        Btn("Log").Content = T("Protokolle", "Logs");
+        Btn("Reinstall").Content = T("Neu einrichten", "Set up again");
+        Text("DropHint").Text = T("oder die Datei in dieses Fenster ziehen", "or drop the file on this window");
+        Text("WorkTitle").Text = T("VEXX wird eingerichtet", "Setting up VEXX");
+        Btn("Cancel").Content = T("Abbrechen", "Cancel");
+        Get<RadioButton>("GameTab").Content = T("Spiel", "Game");
+        Get<RadioButton>("KeysTab").Content = T("Steuerung", "Controls");
+        Text("ScreenLabel").Text = T("Anzeige", "Display");
+        Text("LinesLabel").Text = T("Auflösung", "Resolution");
+
+        Get<StackPanel>("Keys").Children.Clear();
+        // The keys as they come, vexx_keys_reset in src/vexx_input.c.
+        foreach (var k in new[] {
+            new[] { T("Laufen", "Move"), "W A S D" }, new[] { T("Kamera", "Camera"), T("Maus", "Mouse") },
+            new[] { "A, B, X, Y", "Z X C V" }, new[] { T("Schultertasten", "Triggers"), "1 3" },
+            new[] { T("Weiß, Schwarz", "White, Black"), "Q E" }, new[] { "Start, Back", T("Enter Rücktaste", "Enter Backspace") },
+            new[] { T("Menü, Vollbild", "Menu, full screen"), "F1 F11" },
+            new[] { T("Sichern, Laden", "Save, load"), "F5 F9" } })
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            row.Children.Add(new TextBlock { Text = k[0], Width = 176, Foreground = Look("Quiet"), VerticalAlignment = VerticalAlignment.Center });
+            foreach (var key in k[1].Split(' '))
+                row.Children.Add(new Border { Style = (Style)w.FindResource("Cap"), HorizontalAlignment = HorizontalAlignment.Left,
+                    Child = new TextBlock { Text = key, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
+            row.LastChildFill = false;
+            Get<StackPanel>("Keys").Children.Add(row);
+        }
+        Get<StackPanel>("Keys").Children.Add(new TextBlock {
+            Text = T("Ändern im Spiel mit F1. Controller geht auch", "Change them in the game with F1. Pads work too"),
+            Foreground = Look("Muted"), Margin = new Thickness(0, 12, 0, 0), TextWrapping = TextWrapping.Wrap });
+
+        var names = new[] { T("Werkzeuge laden", "Download tools"), T("ISO entpacken", "Unpack ISO"),
+                            T("Spielcode übersetzen", "Translate game code"), T("Programm bauen", "Build program") };
+        for (int i = 0; i < StepKeys.Length; i++) steps[StepKeys[i]].Text = names[i];
+    }
+
     [DllImport("dwmapi.dll")]
     static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
@@ -172,19 +242,39 @@ class Launcher
     {
         foreach (var panel in new[] { "Languages", "Screens", "Lines" })
             Get<WrapPanel>(panel).Children.Clear();
+        // Short codes keep all six on one line; the full name stands in the label above them.
         foreach (var l in GameLanguages)
-            Option("Languages", l[1], l[0] == language, delegate { language = l[0]; SaveSettings(); });
+            Option("Languages", l[2].ToUpperInvariant(), l[0] == language, delegate { language = l[0]; SaveSettings(); Relabel(); }).ToolTip = l[1];
+        ShowLanguage();
         Option("Screens", T("Fenster", "Window"), screen == "window", delegate { screen = "window"; SaveSettings(); });
         Option("Screens", T("Vollbild", "Full screen"), screen == "full", delegate { screen = "full"; SaveSettings(); });
         foreach (var l in Resolutions)
             Option("Lines", l[1], l[0] == lines, delegate { lines = l[0]; SaveSettings(); });
     }
 
-    void Option(string panel, string label, bool on, RoutedEventHandler changed)
+    // After the player picks a language: the whole launcher in it. Later, as the click is still being handled.
+    void Relabel()
+    {
+        ui = GameLanguages.First(l => l[0] == language)[2];
+        w.Dispatcher.BeginInvoke((Action)delegate {
+            Words();
+            ShowSettings();
+            Show(Text("PlayNote").Text);
+            var chosen = Get<WrapPanel>("Languages").Children.OfType<RadioButton>().FirstOrDefault(r => r.IsChecked == true);
+            if (chosen != null) chosen.Focus(); });
+    }
+
+    void ShowLanguage()
+    {
+        Text("LanguageLabel").Text = T("Sprache im Spiel: ", "Game language: ") + GameLanguages.First(l => l[0] == language)[1];
+    }
+
+    RadioButton Option(string panel, string label, bool on, RoutedEventHandler changed)
     {
         var r = new RadioButton { Content = label, GroupName = panel, IsChecked = on };
         r.Checked += changed;
         Get<WrapPanel>(panel).Children.Add(r);
+        return r;
     }
 
     // ---- state ----------------------------------------------------------
@@ -206,15 +296,18 @@ class Launcher
     void Show(string message)
     {
         bool work = cancel != null, play = !work && Installed(), update = NeedsUpdate();
+        bool keys = !work && Get<RadioButton>("KeysTab").IsChecked == true;
+        Get<StackPanel>("Tabs").Visibility = Visible(!work);
+        Get<StackPanel>("Keys").Visibility = Visible(keys);
         Get<StackPanel>("WorkPage").Visibility = Visible(work);
-        Get<StackPanel>("PlayPage").Visibility = Visible(play);
-        Get<StackPanel>("InstallPage").Visibility = Visible(!work && !play);
-        if (update)
-        {
-            Text("InstallTitle").Text = T("Programm neu bauen", "Build the program again");
-            Text("InstallText").Text = T("Die Spieldaten sind schon da. Nur das Programm wird neu gebaut, deine Spielstände bleiben erhalten.",
-                                         "The game data is already here. Only the program is built again; your saved games are kept.");
-        }
+        Get<StackPanel>("PlayPage").Visibility = Visible(play && !keys);
+        Get<StackPanel>("InstallPage").Visibility = Visible(!work && !play && !keys);
+        Text("InstallTitle").Text = update ? T("Programm neu bauen", "Build the program again") : T("Wähle deine Disc-Kopie", "Choose your disc image");
+        Text("InstallText").Text = update
+            ? T("Die Spieldaten sind schon da. Nur das Programm wird neu gebaut, deine Spielstände bleiben erhalten.",
+                "The game data is already here. Only the program is built again; your saved games are kept.")
+            : T("Du brauchst die ISO deiner europäischen VEXX-Disc. Der Launcher lädt einmalig etwa 240 MB Werkzeuge, baut aus der ISO das Spiel und braucht dafür rund 4 GB Platz. Deine ISO bleibt unverändert und wird nirgendwohin gesendet.",
+                "You need the ISO of your European VEXX disc. The launcher downloads about 240 MB of tools once, builds the game from your ISO and needs about 4 GB of space. Your ISO is not changed and is not sent anywhere.");
         Btn("Pick").Content = update ? T("Jetzt bauen", "Build now") : T("ISO auswählen", "Choose ISO");
         Text("DropHint").Visibility = Visible(!update);
         Text("Error").Text = Text("PlayNote").Text = message;
@@ -231,9 +324,9 @@ class Launcher
 
     void LoadSettings()
     {
-        language = (GameLanguages.FirstOrDefault(l => l[2] == CultureInfo.CurrentUICulture.TwoLetterISOLanguageName) ?? GameLanguages[0])[0];
-        if (!File.Exists(Root + "launcher.ini")) return;
-        foreach (var line in File.ReadAllLines(Root + "launcher.ini"))
+        language = GameLanguages[0][0];
+        var settings = File.Exists(Root + "launcher.ini") ? File.ReadAllLines(Root + "launcher.ini") : new string[0];
+        foreach (var line in settings)
         {
             var kv = line.Split('=');
             if (kv.Length != 2) continue;
@@ -241,6 +334,7 @@ class Launcher
             if (kv[0] == "screen" && (kv[1] == "window" || kv[1] == "full")) screen = kv[1];
             if (kv[0] == "lines" && Resolutions.Any(l => l[0] == kv[1])) lines = kv[1];
         }
+        ui = GameLanguages.First(l => l[0] == language)[2];
     }
 
     void SaveSettings()

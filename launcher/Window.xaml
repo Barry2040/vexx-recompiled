@@ -17,7 +17,7 @@
       <Border BorderBrush="#E3E9ED" BorderThickness="2" CornerRadius="6" Margin="-4"/></ControlTemplate></Setter.Value></Setter></Style>
     <Style x:Key="Title" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="Palatino Linotype"/><Setter Property="Typography.Capitals" Value="SmallCaps"/>
-      <Setter Property="FontSize" Value="32"/><Setter Property="LineHeight" Value="36"/><Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="FontSize" Value="28"/><Setter Property="LineHeight" Value="34"/><Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style x:Key="Note" TargetType="TextBlock">
       <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LineHeight" Value="20"/><Setter Property="Foreground" Value="{StaticResource Warn}"/>
@@ -76,6 +76,23 @@
             <Setter Property="Foreground" Value="{StaticResource Text}"/></Trigger>
         </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
+    <!-- Page switch at the top of the side bar: text with a moon-coloured line under the open page -->
+    <Style x:Key="Tab" TargetType="RadioButton">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="Margin" Value="0,0,24,0"/>
+      <Setter Property="GroupName" Value="Tabs"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="0,4,0,6">
+          <ContentPresenter/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource Text}"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Moon}"/>
+            <Setter Property="Foreground" Value="{StaticResource Text}"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Quiet}"/><Setter Property="Margin" Value="0,0,0,8"/>
+    </Style>
     <Style TargetType="ProgressBar">
       <Setter Property="Height" Value="12"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ProgressBar">
@@ -86,7 +103,7 @@
 
     <!-- Key list, filled by Launcher.cs -->
     <Style x:Key="Cap" TargetType="Border">
-      <Setter Property="MinWidth" Value="24"/><Setter Property="Height" Value="20"/><Setter Property="Padding" Value="6,0"/>
+      <Setter Property="MinWidth" Value="28"/><Setter Property="Height" Value="24"/><Setter Property="Padding" Value="8,0"/>
       <Setter Property="Margin" Value="0,0,4,0"/><Setter Property="CornerRadius" Value="4"/><Setter Property="BorderThickness" Value="1"/>
       <Setter Property="BorderBrush" Value="#3A4A58"/><Setter Property="Background" Value="#101A26"/>
       <Setter Property="TextElement.FontSize" Value="12"/>
@@ -95,8 +112,19 @@
 
   <Grid Width="960" Height="640">
     <Image x:Name="Scene" Stretch="Fill"/>
+    <TextBlock x:Name="Version" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,16" FontSize="12"
+               Foreground="{StaticResource Muted}" Typography.NumeralAlignment="Tabular"/>
 
-    <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Width="400" Margin="48,40,0,0">
+    <!-- Side bar: everything to read and click; the picture to its right stays free of text -->
+    <Border HorizontalAlignment="Left" Width="448" Background="#05080E" BorderBrush="{StaticResource Edge}" BorderThickness="0,0,1,0">
+    <DockPanel Margin="48,40,48,32">
+      <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+        <Button x:Name="Saves" Style="{StaticResource Link}"/>
+        <Button x:Name="Log" Style="{StaticResource Link}"/>
+        <Button x:Name="Reinstall" Style="{StaticResource Link}" Margin="0"/>
+      </StackPanel>
+
+    <StackPanel DockPanel.Dock="Top">
       <!-- VEXX in claw cuts -->
       <Viewbox Height="64" HorizontalAlignment="Left">
         <Path Fill="{StaticResource Text}" AutomationProperties.Name="VEXX" Data="F1
@@ -111,7 +139,12 @@
       </Viewbox>
       <TextBlock x:Name="Tagline" Foreground="{StaticResource Quiet}" Margin="0,12,0,0"/>
 
-      <Grid Margin="0,40,0,0">
+      <StackPanel x:Name="Tabs" Orientation="Horizontal" Margin="0,28,0,0">
+        <RadioButton x:Name="GameTab" Style="{StaticResource Tab}" IsChecked="True"/>
+        <RadioButton x:Name="KeysTab" Style="{StaticResource Tab}"/>
+      </StackPanel>
+
+      <Grid Margin="0,24,0,0">
         <StackPanel x:Name="InstallPage">
           <TextBlock x:Name="InstallTitle" Style="{StaticResource Title}"/>
           <TextBlock x:Name="InstallText" TextWrapping="Wrap" Foreground="{StaticResource Quiet}" LineHeight="20" Margin="0,8,0,0"/>
@@ -130,23 +163,19 @@
 
         <StackPanel x:Name="PlayPage" Visibility="Collapsed">
           <Button x:Name="Play" Style="{StaticResource Primary}"/>
-          <TextBlock x:Name="LanguageLabel" Foreground="{StaticResource Quiet}" Margin="0,24,0,8"/>
+          <TextBlock x:Name="LanguageLabel" Style="{StaticResource Label}" Margin="0,28,0,8"/>
           <WrapPanel x:Name="Languages"/>
-          <TextBlock x:Name="ScreenLabel" Foreground="{StaticResource Quiet}" Margin="0,12,0,8"/>
+          <TextBlock x:Name="ScreenLabel" Style="{StaticResource Label}" Margin="0,12,0,8"/>
           <WrapPanel x:Name="Screens"/>
-          <TextBlock x:Name="LinesLabel" Foreground="{StaticResource Quiet}" Margin="0,12,0,8"/>
+          <TextBlock x:Name="LinesLabel" Style="{StaticResource Label}" Margin="0,12,0,8"/>
           <WrapPanel x:Name="Lines"/>
           <TextBlock x:Name="PlayNote" Style="{StaticResource Note}" Margin="0,8,0,0"/>
         </StackPanel>
+
+        <StackPanel x:Name="Keys" Visibility="Collapsed"/>
       </Grid>
     </StackPanel>
-
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="48,0,0,32">
-      <Button x:Name="Saves" Style="{StaticResource Link}"/>
-      <Button x:Name="Log" Style="{StaticResource Link}"/>
-      <Button x:Name="Reinstall" Style="{StaticResource Link}"/>
-    </StackPanel>
-
-    <StackPanel x:Name="Keys" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="264" Margin="0,0,40,36"/>
+    </DockPanel>
+    </Border>
   </Grid>
 </Window>
