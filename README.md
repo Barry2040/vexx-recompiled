@@ -37,7 +37,7 @@
 | 🎮 **Steuerung** | Xbox-Controller oder Tastatur und Maus. Tasten frei belegbar, Kamera mit der Maus, Tempo einstellbar |
 | 💾 **Spielstände** | Wie auf der Konsole, dazu an jeder Stelle: `F5` speichert schnell, `F9` lädt, im Menü gibt es fünf weitere Plätze mit Vorschaubild. Alles liegt im Ordner `saves` |
 | 🧩 **Mods** | Unverwundbar, unendlich Leben, volle Kraft und Spieltempo von 50 bis 200 %. Im Menü jederzeit an- und ausschaltbar; beim Beenden gehen alle aus |
-| 🌐 **Sprachen** | Im Spiel Englisch, Deutsch, Französisch, Spanisch, Italienisch und Portugiesisch. Der Launcher spricht dieselben sechs Sprachen und wechselt mit der Sprache, die du fürs Spiel wählst; ab Werk Englisch |
+| 🌐 **Sprachen** | Im Spiel Englisch, Deutsch, Französisch, Spanisch, Italienisch und Portugiesisch, mit der US-Disc nur Englisch. Der Launcher spricht dieselben sechs Sprachen und wechselt mit der Sprache, die du fürs Spiel wählst; ab Werk Englisch |
 
 ## 🚀 Loslegen
 
@@ -99,6 +99,7 @@ So ist es ab Werk. Mit `F1` unter „Steuerung“ legst du jede Taste selbst fes
 | Kamera mit der Maus | 🔶 Drehen und Höhe im Spiel gemessen, aber nur mit simulierten Bewegungen |
 | Xbox-Controller | 🔶 nur mit simulierten Eingaben, nicht mit einem echten Gerät |
 | Ton | 🔶 nur gemessen (keine Aussetzer, kein Übersteuern) |
+| US-Disc | 🔶 Titelmenü, neues Spiel bis ins Tutorial, `F1`, `F5` und `F9` – Breitbild, Maus-Kamera und alles danach ungetestet |
 | Spätere Welten | ⬜ ungetestet |
 | Langsamere PCs | ⬜ ungetestet |
 | Bildvergleich mit einer echten Xbox | ⬜ offen |
@@ -119,7 +120,7 @@ Der Scherbenzähler wurde beim Testen in beiden Levels auf 98 gesetzt und Timber
 | [`src/`](src) | Programmstart, Direct3D-11-Renderer, Menü, Tasten und Maus, Speicherplätze und von Hand ersetzte Funktionen |
 | [`patches/`](patches) | Änderungen an xboxrecomp, z. B. schnellere Vertex-Programme |
 | [`tools/`](tools) | Einrichtung aus der ISO, Paketbau, Profiler |
-| [`config/`](config) | Einsprungadressen, die die Analyse allein nicht findet |
+| [`config/`](config) | Einsprungadressen, die die Analyse allein nicht findet, und die Adressen der US-Fassung |
 
 ## 🛠️ Entwicklung
 
