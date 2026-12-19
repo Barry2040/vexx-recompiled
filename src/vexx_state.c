@@ -227,6 +227,13 @@ static void restore_handles(const HandleRec *r, uint32_t n)
 #define STATE_MAGIC   0x54535856u   /* "VXST" */
 #define STATE_VERSION 1u            /* raise it when any walk below changes */
 
+/* 1 for the European build, so its states stay valid; another build of the game gets its own. */
+static uint32_t state_version(void)
+{
+    extern const uint32_t vexx_build;
+    return STATE_VERSION ^ (vexx_build - 0x3E48283Au);
+}
+
 typedef struct {
     uint32_t magic, version, header;
     uint32_t esp;
@@ -297,7 +304,7 @@ const char *vexx_state_save(const char *path, const uint32_t *thumb)
     walk(io_save);
     list_handles((HandleRec *)(raw + fixed), n);
     hd->magic = STATE_MAGIC;
-    hd->version = STATE_VERSION;
+    hd->version = state_version();
     hd->header = sizeof *hd;
     hd->esp = g_esp;
     hd->fixed = fixed;
@@ -337,7 +344,7 @@ out:
 
 static int read_header(FILE *f, StateHeader *hd)
 {
-    return fread(hd, sizeof *hd, 1, f) == 1 && hd->magic == STATE_MAGIC && hd->version == STATE_VERSION
+    return fread(hd, sizeof *hd, 1, f) == 1 && hd->magic == STATE_MAGIC && hd->version == state_version()
            && hd->header == sizeof *hd;
 }
 

@@ -9,6 +9,7 @@ The launcher reads lines starting with "@@": "@@ PERCENT STEP" and "@@ error COD
 """
 import ctypes
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -27,12 +28,65 @@ GEN = ROOT / "src/recomp/gen"
 BIN = ROOT / "toolchain/llvm-mingw/bin"
 PY = ROOT / "toolchain/py"
 LOGS = ROOT / "logs"
-# src/vexx_hooks.c and config/seeds.json hold addresses of exactly this executable.
+REGION = ROOT / "src/recomp/region"
+# The sources hold addresses of exactly this executable, the European one.
 XBE_SHA256 = "7d321c2d7248f23c552d056c49a41a3665f51d415c25ca853c05358df0272da1"
+# Other builds of the game: where each of those addresses is in them.
+OTHER_BUILDS = [ROOT / "config/us.json"]
+# The files with addresses in them; for another build, copies with its addresses go to REGION.
+ADDRESSED = ["src/main.c", "src/vexx_hooks.c", "src/vexx_overlay.c", "config/seeds.json"]
 
 
 class SetupError(Exception):
     """args[0] is a code the launcher translates."""
+
+
+def builds():
+    """{sha256 of default.xbe: {European address: its address in that build}}; {} for the European one."""
+    known = {XBE_SHA256: {}}
+    for path in OTHER_BUILDS:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        known[doc["xbe_sha256"]] = {int(k, 16): int(v, 16) for k, v in doc["addresses"].items()}
+    return known
+
+
+ADDRESS = re.compile(r"\b(0x|sub_)([0-9A-Fa-f]{8})(?![0-9A-Fa-f])")
+
+
+def readdress(text, table, name):
+    """text with every European address in it replaced; stops at one the table does not know."""
+    def swap(m):
+        value = int(m[2], 16)
+        if value in table:
+            return f"{m[1]}{table[value]:08X}"
+        if 0x10000 <= value < 0x262000:      # code or data of the game
+            raise SystemExit(f"{name}: {m[0]} has no counterpart in the address table")
+        return m[0]
+    return ADDRESS.sub(swap, text)
+
+
+def write_region(table):
+    """Copies of ADDRESSED for another build, or none for the European one."""
+    shutil.rmtree(REGION, ignore_errors=True)
+    if not table:
+        return
+    REGION.mkdir(parents=True)
+    used = set()
+    for name in ADDRESSED:
+        text = (ROOT / name).read_text(encoding="utf-8")
+        used |= {int(m[2], 16) for m in ADDRESS.finditer(text)}
+        with open(REGION / Path(name).name, "w", encoding="utf-8", newline="") as f:
+            f.write(readdress(text, table, name))
+    if set(table) - used:
+        raise SystemExit("address table has entries no source uses: " + ", ".join(f"0x{a:08X}" for a in sorted(set(table) - used)))
+
+
+def addresses():
+    """The address table for the unpacked game."""
+    table = builds().get(hashlib.sha256(XBE.read_bytes()).hexdigest())
+    if table is None:
+        raise SetupError("not-vexx")
+    return table
 
 
 def progress(percent, step):
@@ -48,7 +102,7 @@ def extract(iso):
             if not xbe:
                 raise SetupError("not-vexx")
             f.seek(xbe[1])
-            if hashlib.sha256(f.read(xbe[2])).hexdigest() != XBE_SHA256:
+            if hashlib.sha256(f.read(xbe[2])).hexdigest() not in builds():
                 raise SetupError("not-vexx")
             total, done = sum(e[2] for e in entries), 0
             if not DONE.exists() and shutil.disk_usage(ROOT).free < total + 500_000_000:
@@ -82,12 +136,15 @@ def run(name, args, cwd, on_line=None):
 
 def regen():
     GEN.mkdir(parents=True, exist_ok=True)
+    write_region(addresses())
+    source = REGION if REGION.exists() else ROOT / "src"
+    seeds = REGION / "seeds.json" if REGION.exists() else ROOT / "config/seeds.json"
     # Not --text-only for disasm: D3D, DSOUND, XMV and XPP are linked into the XBE and the game calls them.
     steps = [("xbe_parser", 20, ["--json", GAME / "vexx_analysis.json"]),
-             ("disasm", 21, ["--seed-functions", ROOT / "config/seeds.json", "-v"]),
+             ("disasm", 21, ["--seed-functions", seeds, "-v"]),
              ("func_id", 26, ["-v"]),
              ("abi_analysis", 28, ["-v"]),
-             ("recomp", 30, ["--all", "--split", "250", "--exclude-manual", ROOT / "src/vexx_hooks.c",
+             ("recomp", 30, ["--all", "--split", "250", "--exclude-manual", source / "vexx_hooks.c",
                              "--gen-dir", GEN])]
     for name, percent, args in steps:
         progress(percent, "translate")

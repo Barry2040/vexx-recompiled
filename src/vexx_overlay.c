@@ -211,7 +211,7 @@ static void apply_picture(int o)
 /* Entry `key` of the title's Data\History\Game.hst, the first of its tables. */
 static uint32_t history(uint32_t key)
 {
-    uint32_t game = MEM32(0x246B90), list = game ? MEM32(game + 0xA8) : 0, at = list ? MEM32(list) : 0;
+    uint32_t game = MEM32(0x00246B90), list = game ? MEM32(game + 0xA8) : 0, at = list ? MEM32(list) : 0;
     uint32_t table = at && MEM32(list + 4) > at ? MEM32(at) : 0, rows = table ? MEM32(table + 4) : 0;
 
     return rows && rows + key * 8 <= MEM32(table + 8) ? rows + (key - 1) * 8 : 0;
@@ -224,8 +224,8 @@ static void apply_mods(void)
     static int32_t lives = -1;
     uint32_t at;
 
-    MEMF(0x242D2C) = s_peek ? 0.01f : (float)s_value[O_SPEED] / 100.0f;  /* the title's own factor on its frame time */
-    MEM32(0x246E18) = (uint32_t)s_value[O_SAFE];        /* and its own switch, which nothing else sets */
+    MEMF(0x00242D2C) = s_peek ? 0.01f : (float)s_value[O_SPEED] / 100.0f;  /* the title's own factor on its frame time */
+    MEM32(0x00246E18) = (uint32_t)s_value[O_SAFE];        /* and its own switch, which nothing else sets */
     if ((at = history(LIVES)) != 0) {
         if (s_value[O_LIVES] && (int32_t)MEM32(at) == lives - 1)
             MEM32(at) = (uint32_t)lives;

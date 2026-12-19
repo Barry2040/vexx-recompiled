@@ -85,6 +85,9 @@ extern ptrdiff_t g_xbox_mem_offset;
  * Run: py -3 -m tools.xbe_parser game/default.xbe
  */
 #define YOUR_GAME_ENTRY_POINT   0x00111284  /* XBE entry point VA */
+/* Time stamp of the XBE this was built for. tools/setup.py rewrites this file's addresses for other
+ * builds of the game (config/us.json), this one with them; vexx_state.c tells save states apart by it. */
+const uint32_t vexx_build = 0x3E48283Au;
 #define YOUR_GAME_XBE_PATH      "game\\default.xbe"
 #define YOUR_GAME_DIR            "game"
 

@@ -43,7 +43,7 @@
 
 **Du brauchst**
 - Windows 10 oder 11 (64 Bit) und eine Grafikkarte mit Direct3D 11
-- eine ISO deiner **europäischen** VEXX-Disc (En, Fr, De, Es, It, Pt) – andere Fassungen lehnt der Launcher ab
+- eine ISO deiner VEXX-Disc aus **Europa** (En, Fr, De, Es, It, Pt) oder den **USA** (nur Englisch) – andere Fassungen lehnt der Launcher ab
 - etwa 4 GB freien Platz und beim ersten Mal Internet (rund 240 MB Werkzeuge)
 
 **So geht es**
@@ -109,7 +109,7 @@ Der Scherbenzähler wurde beim Testen in beiden Levels auf 98 gesetzt und Timber
 
 ## 🔧 So funktioniert es
 
-1. Der Launcher entpackt die ISO und prüft das Spielprogramm (`default.xbe`).
+1. Der Launcher entpackt die ISO und prüft das Spielprogramm (`default.xbe`). Die Quellen enthalten Adressen der europäischen Fassung; für die US-Fassung schreibt `tools/setup.py` Kopien mit deren Adressen aus [`config/us.json`](config/us.json).
 2. [xboxrecomp](https://github.com/sp00nznet/xboxrecomp) übersetzt den x86-Code der Xbox statisch nach C.
 3. [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) kompiliert ihn zusammen mit Laufzeit und Renderer zu `vexx.exe`.
 

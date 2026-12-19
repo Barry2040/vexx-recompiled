@@ -4,7 +4,7 @@ Macht aus deiner eigenen Xbox-Disc-Kopie von VEXX ein Windows-Programm. Dieses P
 
 **Du brauchst**
 - Windows 10 oder 11, 64 Bit, und eine Grafikkarte mit Direct3D 11
-- eine ISO der europäischen Fassung (En, Fr, De, Es, It, Pt)
+- eine ISO der europäischen Fassung (En, Fr, De, Es, It, Pt) oder der amerikanischen (nur Englisch)
 - etwa 4 GB freien Platz und beim ersten Mal eine Internetverbindung
 
 **So geht es**
@@ -20,7 +20,7 @@ Spielstände liegen in `saves`, Protokolle in `logs`. Zum Entfernen den Ordner l
 
 Turns your own Xbox disc image of VEXX into a Windows program. This package contains no game data and no game code: both are made on your PC from your ISO.
 
-**You need** Windows 10 or 11 (64-bit) with a Direct3D 11 graphics card, an ISO of the European release, about 4 GB of free space, and an internet connection the first time.
+**You need** Windows 10 or 11 (64-bit) with a Direct3D 11 graphics card, an ISO of the European release (En, Fr, De, Es, It, Pt) or the American one (English only), about 4 GB of free space, and an internet connection the first time.
 
 **How to** unpack this package to a folder you can write to, start `VEXX Launcher.exe`, choose your ISO and wait for "Play".
 

@@ -165,6 +165,7 @@
           <Button x:Name="Play" Style="{StaticResource Primary}"/>
           <TextBlock x:Name="LanguageLabel" Style="{StaticResource Label}" Margin="0,28,0,8"/>
           <WrapPanel x:Name="Languages"/>
+          <TextBlock x:Name="LanguageHint" Foreground="{StaticResource Muted}" FontSize="13" Visibility="Collapsed"/>
           <TextBlock x:Name="ScreenLabel" Style="{StaticResource Label}" Margin="0,12,0,8"/>
           <WrapPanel x:Name="Screens"/>
           <TextBlock x:Name="LinesLabel" Style="{StaticResource Label}" Margin="0,12,0,8"/>

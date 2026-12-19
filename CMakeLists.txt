@@ -68,7 +68,16 @@ set(GAME_SOURCES
 #   src/recomp/recomp_dispatch.h     - binary search dispatch table
 #   src/recomp/recomp_types.h        - register model, ICALL macros, MEM helpers
 
+# Another build of the game than the European one: tools/setup.py writes copies of the files
+# that hold its addresses into src/recomp/region/, and those are built instead.
+file(GLOB REGION_SOURCES CONFIGURE_DEPENDS "src/recomp/region/*.c")
+foreach(copy ${REGION_SOURCES})
+    get_filename_component(name ${copy} NAME)
+    list(REMOVE_ITEM GAME_SOURCES src/${name})
+endforeach()
+
 add_executable(${PROJECT_NAME} WIN32
+    ${REGION_SOURCES}
     ${GAME_SOURCES}
     ${RECOMP_GEN_SOURCES}
 )

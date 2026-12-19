@@ -1,0 +1,31 @@
+{
+ "note": "Addresses of the European build (keys) and the American one (values). Found by matching the code around each with its absolute operands masked; each match was unique.",
+ "xbe_sha256": "323382d5e3e083a2668ca3dbe078afdd333c32edf932793b73f5799f9eaaae31",
+ "addresses": {
+  "0x00010000": "0x00010000",
+  "0x000115A0": "0x000115A0",
+  "0x00011617": "0x00011617",
+  "0x000156F0": "0x00015730",
+  "0x0001AAB0": "0x0001A880",
+  "0x0001C650": "0x0001C420",
+  "0x0001C830": "0x0001C600",
+  "0x0001CB00": "0x0001C8D0",
+  "0x0001CB23": "0x0001C8F3",
+  "0x0001E98F": "0x0001E75F",
+  "0x00026410": "0x000261A0",
+  "0x00111210": "0x001111B0",
+  "0x00111284": "0x00111224",
+  "0x0011D591": "0x0011D4F7",
+  "0x00191CF0": "0x00191BD0",
+  "0x00191E40": "0x00191D20",
+  "0x00191EF0": "0x00191DD0",
+  "0x00191F1F": "0x00191DFF",
+  "0x0019C668": "0x0019C548",
+  "0x001F7580": "0x001F7460",
+  "0x00242D2C": "0x00242BCC",
+  "0x00246B90": "0x00246A30",
+  "0x00246E18": "0x00246CB8",
+  "0x0024FE48": "0x0024FCE8",
+  "0x3E48283A": "0x3E2F1A61"
+ }
+}

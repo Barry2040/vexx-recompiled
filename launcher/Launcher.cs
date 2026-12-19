@@ -77,7 +77,7 @@ class Launcher
         { "Logs", new[] { "Journaux", "Registros", "Log", "Registos" } },
         { "Set up again", new[] { "Réinstaller", "Reinstalar", "Reinstalla", "Reinstalar" } },
         { "Choose your disc image", new[] { "Choisis ton image disque", "Elige tu imagen de disco", "Scegli l'immagine del disco", "Escolhe a tua imagem de disco" } },
-        { "You need the ISO of your European VEXX disc. The launcher downloads about 240 MB of tools once, builds the game from your ISO and needs about 4 GB of space. Your ISO is not changed and is not sent anywhere.", new[] { "Il te faut l'ISO de ton disque VEXX européen. Le launcher télécharge une seule fois environ 240 Mo d'outils, construit le jeu à partir de ton ISO et a besoin d'environ 4 Go d'espace. Ton ISO n'est pas modifiée et n'est envoyée nulle part.", "Necesitas la ISO de tu disco europeo de VEXX. El launcher descarga una sola vez unos 240 MB de herramientas, crea el juego a partir de tu ISO y necesita unos 4 GB de espacio. Tu ISO no se modifica ni se envía a ningún sitio.", "Ti serve la ISO del tuo disco europeo di VEXX. Il launcher scarica una sola volta circa 240 MB di strumenti, crea il gioco dalla tua ISO e richiede circa 4 GB di spazio. La tua ISO non viene modificata né inviata da nessuna parte.", "Precisas da ISO do teu disco europeu de VEXX. O launcher descarrega uma única vez cerca de 240 MB de ferramentas, cria o jogo a partir da tua ISO e precisa de cerca de 4 GB de espaço. A tua ISO não é alterada nem enviada para lado nenhum." } },
+        { "You need the ISO of your VEXX disc from Europe or the USA. The launcher downloads about 240 MB of tools once, builds the game from your ISO and needs about 4 GB of space. Your ISO is not changed and is not sent anywhere.", new[] { "Il te faut l'ISO de ton disque VEXX d'Europe ou des États-Unis. Le launcher télécharge une seule fois environ 240 Mo d'outils, construit le jeu à partir de ton ISO et a besoin d'environ 4 Go d'espace. Ton ISO n'est pas modifiée et n'est envoyée nulle part.", "Necesitas la ISO de tu disco de VEXX de Europa o de EE. UU. El launcher descarga una sola vez unos 240 MB de herramientas, crea el juego a partir de tu ISO y necesita unos 4 GB de espacio. Tu ISO no se modifica ni se envía a ningún sitio.", "Ti serve la ISO del tuo disco di VEXX europeo o americano. Il launcher scarica una sola volta circa 240 MB di strumenti, crea il gioco dalla tua ISO e richiede circa 4 GB di spazio. La tua ISO non viene modificata né inviata da nessuna parte.", "Precisas da ISO do teu disco de VEXX da Europa ou dos EUA. O launcher descarrega uma única vez cerca de 240 MB de ferramentas, cria o jogo a partir da tua ISO e precisa de cerca de 4 GB de espaço. A tua ISO não é alterada nem enviada para lado nenhum." } },
         { "or drop the file on this window", new[] { "ou glisse le fichier dans cette fenêtre", "o arrastra el archivo a esta ventana", "oppure trascina il file in questa finestra", "ou arrasta o ficheiro para esta janela" } },
         { "Setting up VEXX", new[] { "Installation de VEXX", "Instalando VEXX", "Installazione di VEXX", "A instalar o VEXX" } },
         { "Cancel", new[] { "Annuler", "Cancelar", "Annulla", "Cancelar" } },
@@ -111,13 +111,14 @@ class Launcher
         { "Choose the VEXX ISO", new[] { "Choisir l'ISO de VEXX", "Elegir la ISO de VEXX", "Scegli la ISO di VEXX", "Escolher a ISO do VEXX" } },
         { "Disc image", new[] { "Image disque", "Imagen de disco", "Immagine del disco", "Imagem de disco" } },
         { "All files", new[] { "Tous les fichiers", "Todos los archivos", "Tutti i file", "Todos os ficheiros" } },
-        { "This is not the European release of VEXX. Other releases are not supported yet.", new[] { "Ce n'est pas la version européenne de VEXX. Les autres versions ne sont pas encore prises en charge.", "Esta no es la versión europea de VEXX. Las demás versiones aún no son compatibles.", "Questa non è la versione europea di VEXX. Le altre versioni non sono ancora supportate.", "Esta não é a versão europeia do VEXX. As outras versões ainda não são suportadas." } },
+        { "The launcher does not know this release of VEXX. It supports the disc from Europe and the one from the USA.", new[] { "Le launcher ne connaît pas cette version de VEXX. Il prend en charge le disque européen et le disque américain.", "El launcher no conoce esta versión de VEXX. Es compatible con el disco europeo y con el estadounidense.", "Il launcher non conosce questa versione di VEXX. Supporta il disco europeo e quello americano.", "O launcher não conhece esta versão do VEXX. Suporta o disco europeu e o americano." } },
         { "This file is not a readable Xbox disc image, or it is incomplete.", new[] { "Ce fichier n'est pas une image disque Xbox lisible, ou il est incomplet.", "Este archivo no es una imagen de disco de Xbox legible, o está incompleto.", "Questo file non è un'immagine di disco Xbox leggibile, oppure è incompleto.", "Este ficheiro não é uma imagem de disco Xbox legível, ou está incompleto." } },
         { "There is not enough disk space. Free about 4 GB and try again.", new[] { "Il n'y a pas assez d'espace disque. Libère environ 4 Go et réessaie.", "No hay espacio suficiente en el disco. Libera unos 4 GB e inténtalo de nuevo.", "Lo spazio su disco non basta. Libera circa 4 GB e riprova.", "Não há espaço suficiente no disco. Liberta cerca de 4 GB e tenta de novo." } },
         { "A download arrived damaged. Try again.", new[] { "Un téléchargement est arrivé endommagé. Réessaie.", "Una descarga llegó dañada. Inténtalo de nuevo.", "Un download è arrivato danneggiato. Riprova.", "Uma transferência chegou danificada. Tenta de novo." } },
         { "The tools could not be downloaded. Check your internet connection and try again.", new[] { "Impossible de télécharger les outils. Vérifie ta connexion Internet et réessaie.", "No se pudieron descargar las herramientas. Comprueba tu conexión a Internet e inténtalo de nuevo.", "Non è stato possibile scaricare gli strumenti. Controlla la connessione a Internet e riprova.", "Não foi possível descarregar as ferramentas. Verifica a tua ligação à Internet e tenta de novo." } },
         { "The launcher may not write to this folder. Move it to your Documents folder, for example.", new[] { "Le launcher n'a pas le droit d'écrire dans ce dossier. Déplace-le par exemple dans « Documents ».", "El launcher no puede escribir en esta carpeta. Muévelo, por ejemplo, a «Documentos».", "Il launcher non può scrivere in questa cartella. Spostalo per esempio in «Documenti».", "O launcher não pode escrever nesta pasta. Move-o, por exemplo, para «Documentos»." } },
         { "Setup failed. The logs have the details. ", new[] { "L'installation a échoué. Les détails sont dans les journaux. ", "La instalación ha fallado. Los detalles están en los registros. ", "L'installazione non è riuscita. I dettagli sono nei log. ", "A instalação falhou. Os detalhes estão nos registos. " } },
+        { "The US disc has the game in English only", new[] { "Le disque américain ne contient le jeu qu'en anglais", "El disco estadounidense solo trae el juego en inglés", "Il disco americano contiene il gioco solo in inglese", "O disco americano só tem o jogo em inglês" } },
         { "unpacking", new[] { "extraction", "extrayendo", "estrazione", "a extrair" } },
         { "VEXX is still being set up. Cancel and quit?", new[] { "VEXX est encore en cours d'installation. Annuler et quitter ?", "VEXX aún se está instalando. ¿Cancelar y salir?", "VEXX è ancora in installazione. Annullare e uscire?", "O VEXX ainda está a ser instalado. Cancelar e sair?" } },
         { "VEXX ended unexpectedly. The log vexx.log shows what happened.", new[] { "VEXX s'est fermé de façon inattendue. Le journal vexx.log montre ce qui s'est passé.", "VEXX se cerró de forma inesperada. El registro vexx.log muestra lo que pasó.", "VEXX si è chiuso inaspettatamente. Il log vexx.log mostra cosa è successo.", "O VEXX fechou inesperadamente. O registo vexx.log mostra o que aconteceu." } },
@@ -267,6 +268,9 @@ class Launcher
     void ShowLanguage()
     {
         Text("LanguageLabel").Text = T("Sprache im Spiel: ", "Game language: ") + GameLanguages.First(l => l[0] == language)[1];
+        // tools/setup.py builds from copies there for the American disc, which has only English.
+        Text("LanguageHint").Text = T("Die US-Disc enthält das Spiel nur auf Englisch", "The US disc has the game in English only");
+        Text("LanguageHint").Visibility = Visible(Directory.Exists(Root + "src/recomp/region"));
     }
 
     RadioButton Option(string panel, string label, bool on, RoutedEventHandler changed)
@@ -306,8 +310,8 @@ class Launcher
         Text("InstallText").Text = update
             ? T("Die Spieldaten sind schon da. Nur das Programm wird neu gebaut, deine Spielstände bleiben erhalten.",
                 "The game data is already here. Only the program is built again; your saved games are kept.")
-            : T("Du brauchst die ISO deiner europäischen VEXX-Disc. Der Launcher lädt einmalig etwa 240 MB Werkzeuge, baut aus der ISO das Spiel und braucht dafür rund 4 GB Platz. Deine ISO bleibt unverändert und wird nirgendwohin gesendet.",
-                "You need the ISO of your European VEXX disc. The launcher downloads about 240 MB of tools once, builds the game from your ISO and needs about 4 GB of space. Your ISO is not changed and is not sent anywhere.");
+            : T("Du brauchst die ISO deiner VEXX-Disc aus Europa oder den USA. Der Launcher lädt einmalig etwa 240 MB Werkzeuge, baut aus der ISO das Spiel und braucht dafür rund 4 GB Platz. Deine ISO bleibt unverändert und wird nirgendwohin gesendet.",
+                "You need the ISO of your VEXX disc from Europe or the USA. The launcher downloads about 240 MB of tools once, builds the game from your ISO and needs about 4 GB of space. Your ISO is not changed and is not sent anywhere.");
         Btn("Pick").Content = update ? T("Jetzt bauen", "Build now") : T("ISO auswählen", "Choose ISO");
         Text("DropHint").Visibility = Visible(!update);
         Text("Error").Text = Text("PlayNote").Text = message;
@@ -316,6 +320,7 @@ class Launcher
         Btn("Reinstall").Visibility = Visible(!work && (play || update));
         Btn("Play").IsEnabled = Btn("Reinstall").IsEnabled = game == null;
         Btn("Play").Content = game == null ? T("Spielen", "Play") : T("VEXX läuft", "VEXX is running");
+        ShowLanguage();     // after setting up, the disc may be another one
     }
 
     static Visibility Visible(bool on) { return on ? Visibility.Visible : Visibility.Collapsed; }
@@ -390,8 +395,8 @@ class Launcher
         while (e is AggregateException && e.InnerException != null) e = e.InnerException;
         switch (e is SetupFailed ? e.Message : "")
         {
-            case "not-vexx": return T("Das ist nicht die europäische Fassung von VEXX. Andere Fassungen werden noch nicht unterstützt.",
-                                      "This is not the European release of VEXX. Other releases are not supported yet.");
+            case "not-vexx": return T("Diese Fassung von VEXX kennt der Launcher nicht. Er unterstützt die Disc aus Europa und die aus den USA.",
+                                      "The launcher does not know this release of VEXX. It supports the disc from Europe and the one from the USA.");
             case "bad-iso": return T("Diese Datei ist keine lesbare Xbox-Disc-Kopie oder sie ist unvollständig.",
                                      "This file is not a readable Xbox disc image, or it is incomplete.");
             case "disk-full": return T("Der Speicherplatz reicht nicht. Mach etwa 4 GB frei und versuch es noch einmal.",

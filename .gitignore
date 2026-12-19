@@ -6,6 +6,7 @@
 /generated/
 /logs/
 /src/recomp/gen/
+/src/recomp/region/
 /toolchain/
 /xbox_kernel.log
 /xboxrecomp/
