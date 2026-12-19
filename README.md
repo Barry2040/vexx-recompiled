@@ -9,6 +9,8 @@
 
 <p align="center">
   <a href="https://github.com/Barry2040/vexx-recompiled/releases/latest"><b>⬇ Launcher herunterladen</b></a>
+  &nbsp;·&nbsp;
+  <a href="README.en.md">English</a>
 </p>
 
 > [!WARNING]
@@ -139,6 +141,10 @@ Das Paket für Spieler erzeugt `python tools/package.py VERSION` in `dist/`; es 
 ## 🔒 Datenschutz
 
 Alles läuft auf deinem PC. Der Launcher lädt nur die Werkzeuge von GitHub und PyPI; diese Anbieter sehen dabei wie bei jedem Download deine IP-Adresse.
+
+## 📄 Lizenz
+
+Der Code dieses Projekts steht unter der [MIT-Lizenz](LICENSE). Die Änderungen an xboxrecomp in [`patches/`](patches) fallen unter dessen Lizenzen (MIT, Teile aus xemu LGPL 2.1 oder neuer). Das Spiel deckt die Lizenz nicht ab: Dafür brauchst du deine eigene Disc.
 
 ## 🙏 Quellen & Danke
 

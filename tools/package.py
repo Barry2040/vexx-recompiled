@@ -13,7 +13,7 @@ import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ["VEXX Launcher.exe", "CMakeLists.txt", "config/seeds.json", "config/us.json", "src/main.c", "src/recomp_manual.c",
+FILES = ["VEXX Launcher.exe", "LICENSE", "CMakeLists.txt", "config/seeds.json", "config/us.json", "src/main.c", "src/recomp_manual.c",
          "src/vexx_hooks.c", "src/vexx_d3d11.c", "src/vexx_d3d11.h", "src/vexx_overlay.c", "src/vexx_input.c", "src/vexx_input.h", "src/vexx_state.c", "src/vexx_state.h",
          "tools/setup.py", "tools/xiso.py", "patches/xboxrecomp.patch"]
 TOOLKIT = ["CMakeLists.txt", "LICENSE", "LICENSES", "NOTICE", "README.md", "cmake", "include", "src", "templates", "tests/d3d8_smoke", "tools"]
