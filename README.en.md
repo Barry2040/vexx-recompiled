@@ -87,6 +87,8 @@ This is the default. With `F1` under "Controls" you can assign every key yoursel
 
 ## 📋 Status
 
+<img src="docs/progress-en.png" alt="Game progress: tutorial and Rift Hub tested, world 1 Timberdale partly, worlds 2 to 6 open" width="100%">
+
 | Area | Status |
 |---|---|
 | Title menu, loading, pause menu, inventory | ✅ tested |

@@ -87,6 +87,8 @@ So ist es ab Werk. Mit `F1` unter „Steuerung“ legst du jede Taste selbst fes
 
 ## 📋 Stand
 
+<img src="docs/progress-de.png" alt="Spielfortschritt: Tutorial und Rift Hub getestet, Welt 1 Timberdale teilweise, Welten 2 bis 6 offen" width="100%">
+
 | Bereich | Stand |
 |---|---|
 | Titelmenü, Laden, Pausenmenü, Inventar | ✅ getestet |
