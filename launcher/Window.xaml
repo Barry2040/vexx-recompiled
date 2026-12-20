@@ -112,8 +112,11 @@
 
   <Grid Width="960" Height="640">
     <Image x:Name="Scene" Stretch="Fill"/>
-    <TextBlock x:Name="Version" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,16" FontSize="12"
-               Foreground="{StaticResource Muted}" Typography.NumeralAlignment="Tabular"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,10">
+      <Button x:Name="Report" Style="{StaticResource Link}" FontSize="12"/>
+      <TextBlock x:Name="Version" VerticalAlignment="Center" FontSize="12"
+                 Foreground="{StaticResource Muted}" Typography.NumeralAlignment="Tabular"/>
+    </StackPanel>
 
     <!-- Side bar: everything to read and click; the picture to its right stays free of text -->
     <Border HorizontalAlignment="Left" Width="448" Background="#05080E" BorderBrush="{StaticResource Edge}" BorderThickness="0,0,1,0">

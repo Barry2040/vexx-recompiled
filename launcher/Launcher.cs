@@ -13,11 +13,13 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using Microsoft.Win32;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -75,6 +77,8 @@ class Launcher
         { "The Xbox game, running natively on your PC", new[] { "Le jeu Xbox, en natif sur ton PC", "El juego de Xbox, nativo en tu PC", "Il gioco Xbox, nativo sul tuo PC", "O jogo da Xbox, nativo no teu PC" } },
         { "Saved games", new[] { "Sauvegardes", "Partidas", "Salvataggi", "Jogos guardados" } },
         { "Logs", new[] { "Journaux", "Registros", "Log", "Registos" } },
+        { "Report a bug", new[] { "Signaler un bug", "Informar de un error", "Segnala un bug", "Reportar um erro" } },
+        { "The report could not be made: ", new[] { "Le rapport n'a pas pu être créé : ", "No se pudo crear el informe: ", "Impossibile creare il rapporto: ", "Não foi possível criar o relatório: " } },
         { "Set up again", new[] { "Réinstaller", "Reinstalar", "Reinstalla", "Reinstalar" } },
         { "Choose your disc image", new[] { "Choisis ton image disque", "Elige tu imagen de disco", "Scegli l'immagine del disco", "Escolhe a tua imagem de disco" } },
         { "You need the ISO of your VEXX disc from Europe or the USA. The launcher downloads about 240 MB of tools once, builds the game from your ISO and needs about 4 GB of space. Your ISO is not changed and is not sent anywhere.", new[] { "Il te faut l'ISO de ton disque VEXX d'Europe ou des États-Unis. Le launcher télécharge une seule fois environ 240 Mo d'outils, construit le jeu à partir de ton ISO et a besoin d'environ 4 Go d'espace. Ton ISO n'est pas modifiée et n'est envoyée nulle part.", "Necesitas la ISO de tu disco de VEXX de Europa o de EE. UU. El launcher descarga una sola vez unos 240 MB de herramientas, crea el juego a partir de tu ISO y necesita unos 4 GB de espacio. Tu ISO no se modifica ni se envía a ningún sitio.", "Ti serve la ISO del tuo disco di VEXX europeo o americano. Il launcher scarica una sola volta circa 240 MB di strumenti, crea il gioco dalla tua ISO e richiede circa 4 GB di spazio. La tua ISO non viene modificata né inviata da nessuna parte.", "Precisas da ISO do teu disco de VEXX da Europa ou dos EUA. O launcher descarrega uma única vez cerca de 240 MB de ferramentas, cria o jogo a partir da tua ISO e precisa de cerca de 4 GB de espaço. A tua ISO não é alterada nem enviada para lado nenhum." } },
@@ -178,6 +182,7 @@ class Launcher
         Btn("Play").Click += delegate { Play(); };
         Btn("Saves").Click += delegate { Open("saves"); };
         Btn("Log").Click += delegate { Open("logs"); };
+        Btn("Report").Click += delegate { Report(); };
         foreach (var tab in new[] { "GameTab", "KeysTab" })
             Get<RadioButton>(tab).Checked += delegate { if (w.IsLoaded) Show(Text("PlayNote").Text); };
         w.DragOver += delegate(object s, DragEventArgs e) {
@@ -200,6 +205,7 @@ class Launcher
         Btn("Saves").Content = T("Spielstände", "Saved games");
         Btn("Log").Content = T("Protokolle", "Logs");
         Btn("Reinstall").Content = T("Neu einrichten", "Set up again");
+        Btn("Report").Content = T("Fehler melden", "Report a bug");
         Text("DropHint").Text = T("oder die Datei in dieses Fenster ziehen", "or drop the file on this window");
         Text("WorkTitle").Text = T("VEXX wird eingerichtet", "Setting up VEXX");
         Btn("Cancel").Content = T("Abbrechen", "Cancel");
@@ -324,6 +330,65 @@ class Launcher
     }
 
     static Visibility Visible(bool on) { return on ? Visibility.Visible : Visibility.Collapsed; }
+
+    // Packs logs and system facts into vexx-report.zip and opens the bug form on GitHub.
+    // No saves and no game data; the user's folders, name and PC name become placeholders.
+    void Report()
+    {
+        string zip = Root + "vexx-report.zip", version = ReadLine("version.txt") ?? "";
+        try
+        {
+            var hide = new List<string[]> {
+                new[] { Path.GetFullPath(Root).TrimEnd('\\'), "<VEXX>" },
+                new[] { Path.GetFullPath(Root).TrimEnd('\\').Replace('\\', '/'), "<VEXX>" },
+                new[] { Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "%USERPROFILE%" } };
+            foreach (var name in new[] { Environment.UserName, Environment.MachineName })
+                if (name.Length >= 3) hide.Add(new[] { name, "<name>" });
+            Func<string, string> clean = s => {
+                foreach (var h in hide) s = Regex.Replace(s, Regex.Escape(h[0]), h[1], RegexOptions.IgnoreCase);
+                return s; };
+
+            var system = new StringBuilder();
+            system.AppendLine("Version: " + version);
+            system.AppendLine("Disc: " + (Directory.Exists(Root + "src/recomp/region") ? "USA" : File.Exists(Root + "game/default.xbe") ? "Europe" : "not set up"));
+            const string nt = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+            string build = Registry.GetValue(nt, "CurrentBuild", "0") + "", product = Registry.GetValue(nt, "ProductName", "") + "";
+            int number;
+            if (int.TryParse(build, out number) && number >= 22000) product = product.Replace("Windows 10", "Windows 11");   // Windows 11 still names itself 10 there
+            system.AppendLine("Windows: " + product + " " + Registry.GetValue(nt, "DisplayVersion", "") + ", build " + build);
+            system.AppendLine("CPU: " + Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString", "").ToString().Trim()
+                + ", " + Environment.ProcessorCount + " threads");
+            using (var gpus = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"))
+                if (gpus != null)
+                    foreach (var id in gpus.GetSubKeyNames().Where(k => k.All(char.IsDigit)))
+                        try { using (var gpu = gpus.OpenSubKey(id)) system.AppendLine("GPU: " + gpu.GetValue("DriverDesc") + ", driver " + gpu.GetValue("DriverVersion")); }
+                        catch (System.Security.SecurityException) { }
+            system.AppendLine("Screen: " + SystemParameters.PrimaryScreenWidth + " x " + SystemParameters.PrimaryScreenHeight);
+
+            if (File.Exists(zip)) File.Delete(zip);
+            using (var archive = ZipFile.Open(zip, ZipArchiveMode.Create))
+            {
+                Action<string, string> add = (name, text) => {
+                    using (var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false))) writer.Write(clean(text)); };
+                add("system.txt", system.ToString());
+                foreach (var file in new[] { "logs/vexx.log", "logs/setup.log", "logs/build.log", "launcher.ini", "build/installed.txt" })
+                {
+                    if (!File.Exists(Root + file)) continue;
+                    string text;    // the game may still be writing its log
+                    using (var reader = new StreamReader(new FileStream(Root + file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)))
+                        text = reader.ReadToEnd();
+                    if (file == "logs/build.log") text = string.Join("\n", text.Split('\n').Reverse().Take(300).Reverse());
+                    add(Path.GetFileName(file), text);
+                }
+            }
+            Process.Start("explorer.exe", "/select,\"" + Path.GetFullPath(zip) + "\"");
+            Process.Start("https://github.com/Barry2040/vexx-recompiled/issues/new?template=bug.yml&version=" + Uri.EscapeDataString(version));
+        }
+        catch (Exception e)
+        {
+            MessageBox.Show(w, T("Der Bericht ließ sich nicht erstellen: ", "The report could not be made: ") + e.Message, "VEXX Launcher");
+        }
+    }
 
     static void Open(string folder) { Process.Start("explorer.exe", "\"" + Path.GetFullPath(Root + folder) + "\""); }
 

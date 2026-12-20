@@ -112,6 +112,8 @@ Der Scherbenzähler wurde beim Testen in beiden Levels auf 98 gesetzt und Timber
 
 **Bekannt:** Das Titelmenü ist beim Testen einmal abgestürzt. Ein Schutz ist eingebaut, die Ursache ist aber nicht bewiesen. Zwei Spiele gleichzeitig gehen nicht, das zweite beendet sich.
 
+**Fehler gefunden?** Klick im Launcher unten rechts auf **Fehler melden**. Er packt Protokolle und Systemangaben in `vexx-report.zip`, ohne Spielstände, Spieldaten oder Pfade mit deinem Namen, und öffnet das [Formular auf GitHub](https://github.com/Barry2040/vexx-recompiled/issues/new?template=bug.yml). Dort hängst du die Datei an.
+
 ## 🔧 So funktioniert es
 
 1. Der Launcher entpackt die ISO und prüft das Spielprogramm (`default.xbe`). Die Quellen enthalten Adressen der europäischen Fassung; für die US-Fassung schreibt `tools/setup.py` Kopien mit deren Adressen aus [`config/us.json`](config/us.json).

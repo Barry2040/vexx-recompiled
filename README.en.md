@@ -112,6 +112,8 @@ For testing, the shard counter was set to 98 in both levels and Timberdale was s
 
 **Known:** The title menu crashed once during testing. A guard is built in, but the cause is not proven. Two games at once do not work; the second one quits.
 
+**Found a bug?** Click **Report a bug** at the bottom right of the launcher. It packs logs and system facts into `vexx-report.zip`, without saves, game data or paths with your name, and opens the [form on GitHub](https://github.com/Barry2040/vexx-recompiled/issues/new?template=bug.yml). Attach the file there.
+
 ## 🔧 How it works
 
 1. The launcher unpacks the ISO and checks the game program (`default.xbe`). The sources contain addresses of the European release; for the US release `tools/setup.py` writes copies with its addresses from [`config/us.json`](config/us.json).
