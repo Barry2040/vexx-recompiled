@@ -144,7 +144,7 @@ Then start `VEXX Launcher.exe` and choose the ISO; it also downloads the compile
 
 ## 🔒 Privacy
 
-Everything runs on your PC. The launcher only downloads the tools from GitHub and PyPI; as with any download, these providers see your IP address.
+Everything runs on your PC. The launcher only downloads the tools from GitHub and PyPI, and on each start asks GitHub whether there is a new version; if so, it shows a link at the bottom right. As with any download, these providers see your IP address; nothing else is sent.
 
 ## 📄 License
 

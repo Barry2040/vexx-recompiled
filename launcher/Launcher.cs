@@ -79,6 +79,7 @@ class Launcher
         { "Logs", new[] { "Journaux", "Registros", "Log", "Registos" } },
         { "Report a bug", new[] { "Signaler un bug", "Informar de un error", "Segnala un bug", "Reportar um erro" } },
         { "The report could not be made: ", new[] { "Le rapport n'a pas pu être créé : ", "No se pudo crear el informe: ", "Impossibile creare il rapporto: ", "Não foi possível criar o relatório: " } },
+        { "Version {0} is out", new[] { "La version {0} est sortie", "Ya está la versión {0}", "È uscita la versione {0}", "Já saiu a versão {0}" } },
         { "Set up again", new[] { "Réinstaller", "Reinstalar", "Reinstalla", "Reinstalar" } },
         { "Choose your disc image", new[] { "Choisis ton image disque", "Elige tu imagen de disco", "Scegli l'immagine del disco", "Escolhe a tua imagem de disco" } },
         { "You need the ISO of your VEXX disc from Europe or the USA. The launcher downloads about 240 MB of tools once, builds the game from your ISO and needs about 4 GB of space. Your ISO is not changed and is not sent anywhere.", new[] { "Il te faut l'ISO de ton disque VEXX d'Europe ou des États-Unis. Le launcher télécharge une seule fois environ 240 Mo d'outils, construit le jeu à partir de ton ISO et a besoin d'environ 4 Go d'espace. Ton ISO n'est pas modifiée et n'est envoyée nulle part.", "Necesitas la ISO de tu disco de VEXX de Europa o de EE. UU. El launcher descarga una sola vez unos 240 MB de herramientas, crea el juego a partir de tu ISO y necesita unos 4 GB de espacio. Tu ISO no se modifica ni se envía a ningún sitio.", "Ti serve la ISO del tuo disco di VEXX europeo o americano. Il launcher scarica una sola volta circa 240 MB di strumenti, crea il gioco dalla tua ISO e richiede circa 4 GB di spazio. La tua ISO non viene modificata né inviata da nessuna parte.", "Precisas da ISO do teu disco de VEXX da Europa ou dos EUA. O launcher descarrega uma única vez cerca de 240 MB de ferramentas, cria o jogo a partir da tua ISO e precisa de cerca de 4 GB de espaço. A tua ISO não é alterada nem enviada para lado nenhum." } },
@@ -134,6 +135,7 @@ class Launcher
     readonly Stopwatch clock = new Stopwatch();
     CancellationTokenSource cancel;
     Process setup, game;
+    string newer, newerUrl;     // a later release on GitHub, if there is one
     static readonly string[][] Resolutions = {
         new[] { "480", "480p" }, new[] { "720", "720p" }, new[] { "1080", "1080p" }, new[] { "1440", "1440p" }, new[] { "2160", "4K" } };
     string language, screen = "window", lines = "1080";
@@ -183,6 +185,8 @@ class Launcher
         Btn("Saves").Click += delegate { Open("saves"); };
         Btn("Log").Click += delegate { Open("logs"); };
         Btn("Report").Click += delegate { Report(); };
+        Btn("Update").Click += delegate { Process.Start(newerUrl); };
+        CheckForUpdate();
         foreach (var tab in new[] { "GameTab", "KeysTab" })
             Get<RadioButton>(tab).Checked += delegate { if (w.IsLoaded) Show(Text("PlayNote").Text); };
         w.DragOver += delegate(object s, DragEventArgs e) {
@@ -206,6 +210,7 @@ class Launcher
         Btn("Log").Content = T("Protokolle", "Logs");
         Btn("Reinstall").Content = T("Neu einrichten", "Set up again");
         Btn("Report").Content = T("Fehler melden", "Report a bug");
+        Btn("Update").Content = string.Format(T("Version {0} ist da", "Version {0} is out"), newer);
         Text("DropHint").Text = T("oder die Datei in dieses Fenster ziehen", "or drop the file on this window");
         Text("WorkTitle").Text = T("VEXX wird eingerichtet", "Setting up VEXX");
         Btn("Cancel").Content = T("Abbrechen", "Cancel");
@@ -330,6 +335,46 @@ class Launcher
     }
 
     static Visibility Visible(bool on) { return on ? Visibility.Visible : Visibility.Collapsed; }
+
+    // Asks GitHub once per start for the latest release; quiet when offline or when it fails.
+    // GitHub sees the IP address, as with the downloads; nothing else is sent.
+    void CheckForUpdate()
+    {
+        var mine = ReadLine("version.txt");
+        if (mine == null || !Regex.IsMatch(mine, @"^\d+(\.\d+)*$")) return;      // a copy from git says nothing here
+        Task.Run(() => {
+            try
+            {
+                var request = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/Barry2040/vexx-recompiled/releases/latest");
+                request.UserAgent = "VEXX-Launcher";
+                request.Timeout = request.ReadWriteTimeout = 8000;
+                string json;
+                using (var response = request.GetResponse())
+                using (var reader = new StreamReader(response.GetResponseStream())) json = reader.ReadToEnd();
+                var tag = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"v?([0-9.]+)\"");
+                var url = Regex.Match(json, "\"html_url\"\\s*:\\s*\"(https://github\\.com/Barry2040/vexx-recompiled/releases/[^\"]+)\"");
+                if (!tag.Success || !url.Success || Compare(tag.Groups[1].Value, mine) <= 0) return;
+                w.Dispatcher.BeginInvoke(new Action(() => {
+                    newer = tag.Groups[1].Value; newerUrl = url.Groups[1].Value;
+                    Words();
+                    Btn("Update").Visibility = Visibility.Visible; }));
+            }
+            catch (Exception) { }
+        });
+    }
+
+    // Compares versions like 0.10.2 and 0.9 part by part; missing parts count as 0.
+    static int Compare(string a, string b)
+    {
+        var x = a.Split('.').Select(int.Parse).ToArray();
+        var y = b.Split('.').Select(int.Parse).ToArray();
+        for (int i = 0; i < Math.Max(x.Length, y.Length); i++)
+        {
+            int d = (i < x.Length ? x[i] : 0) - (i < y.Length ? y[i] : 0);
+            if (d != 0) return Math.Sign(d);
+        }
+        return 0;
+    }
 
     // Packs logs and system facts into vexx-report.zip and opens the bug form on GitHub.
     // No saves and no game data; the user's folders, name and PC name become placeholders.

@@ -113,6 +113,7 @@
   <Grid Width="960" Height="640">
     <Image x:Name="Scene" Stretch="Fill"/>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,10">
+      <Button x:Name="Update" Style="{StaticResource Link}" FontSize="12" Foreground="{StaticResource Moon}" Visibility="Collapsed"/>
       <Button x:Name="Report" Style="{StaticResource Link}" FontSize="12"/>
       <TextBlock x:Name="Version" VerticalAlignment="Center" FontSize="12"
                  Foreground="{StaticResource Muted}" Typography.NumeralAlignment="Tabular"/>

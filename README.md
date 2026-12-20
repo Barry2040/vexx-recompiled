@@ -144,7 +144,7 @@ Das Paket für Spieler erzeugt `python tools/package.py VERSION` in `dist/`; es 
 
 ## 🔒 Datenschutz
 
-Alles läuft auf deinem PC. Der Launcher lädt nur die Werkzeuge von GitHub und PyPI; diese Anbieter sehen dabei wie bei jedem Download deine IP-Adresse.
+Alles läuft auf deinem PC. Der Launcher lädt nur die Werkzeuge von GitHub und PyPI und fragt bei jedem Start GitHub, ob es eine neue Version gibt; dann zeigt er unten rechts einen Link. Diese Anbieter sehen dabei wie bei jedem Download deine IP-Adresse, sonst wird nichts gesendet.
 
 ## 📄 Lizenz
 
