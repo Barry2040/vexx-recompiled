@@ -323,6 +323,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
             {"RECOMP_USB", "1"},           /* controller */
             {"RECOMP_KEYBOARD", "1"},
             {"RECOMP_DISPATCH_GATE", "1"}, /* keeps DirectSound's DPC out of the voice lists the game is editing */
+            {"RECOMP_HEAP_RECLAIM", "1"},  /* freed textures are given back: else memory runs out after a dozen level changes */
             { "RECOMP_STRIP_ALT_WINDING", "1" },   /* the D3D11 renderer culls by winding */
         };
         for (size_t i = 0; i < sizeof defaults / sizeof defaults[0]; i++)

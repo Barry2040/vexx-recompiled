@@ -93,7 +93,7 @@ So ist es ab Werk. Mit `F1` unter „Steuerung“ legst du jede Taste selbst fes
 |---|---|
 | Titelmenü, Laden, Pausenmenü, Inventar | ✅ getestet |
 | Tutorial-Level | ✅ bis zum Ende gespielt |
-| Timberdale | ✅ draußen, ein Kampf und ein Wraithheart – übrige Herzen offen |
+| Timberdale | ✅ draußen, Wasserturm, Kämpfe und zwei Wraithhearts – übrige Herzen offen |
 | Rift Hub, Speichern und Laden | ✅ getestet |
 | Schnellspeicher und Plätze | ✅ Haupthalle, Timberdale, dazwischen, aus dem Titelbild und zehnmal hintereinander |
 | Breitbild | ✅ Titelmenü, Haupthalle, Timberdale, Dialoge, Pausenmenü, Inventar |

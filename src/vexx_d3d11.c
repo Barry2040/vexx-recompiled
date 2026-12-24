@@ -1019,6 +1019,8 @@ static void short_to_full(const Nv2aVertex *v, Nv2aVshOutput *o)
  * has to go on doing that, and what waits outside the picture stays outside.
  * The title draws the display first in a frame, then the sheet of a menu or the
  * bars of a dialogue: until one of those comes, things keep to their edge.
+ * A hint during play has no bars: what comes after its plate and lies on it
+ * is its text and stays with it.
  * Returns 1 for the plate of a dialogue. It comes out of the left edge and only
  * its right end is round; in the middle of a wide picture it needs two. */
 static int flat_fit(const Nv2aSurface *s, const Nv2aBatch *b, float *scale, float *shift)
@@ -1027,6 +1029,7 @@ static int flat_fit(const Nv2aSurface *s, const Nv2aBatch *b, float *scale, floa
     extern int vexx_world;
     static LONG frame;
     static int in_menu;
+    static float plate0, plate1;
     float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f, w0 = 1e9f, w1 = -1e9f;
     float width = (float)s->width, mid = width / 2, to0, to1, c;
     uint32_t i;
@@ -1038,6 +1041,7 @@ static int flat_fit(const Nv2aSurface *s, const Nv2aBatch *b, float *scale, floa
     if (frame != vexx_d3d11_flips()) {
         frame = vexx_d3d11_flips();
         in_menu = 0;
+        plate0 = plate1 = 0.0f;
     }
     for (i = 0; i < b->count; i++) {
         const float *p = b->xverts[i].pos;
@@ -1065,7 +1069,7 @@ static int flat_fit(const Nv2aSurface *s, const Nv2aBatch *b, float *scale, floa
     if (w1 != 1.0f || x1 <= 0.0f || x0 >= width)
         return 0;
     c = (x0 + x1) / 2 / width;
-    if (!in_menu && (c < 0.36f || c > 0.64f)) {
+    if (!in_menu && (c < 0.36f || c > 0.64f) && (y0 < plate0 || y1 > plate1)) {
         *scale = 1.0f / vexx_wide;
         *shift = c > 0.5f ? width - width / vexx_wide : 0.0f;
         return 0;
@@ -1073,6 +1077,8 @@ static int flat_fit(const Nv2aSurface *s, const Nv2aBatch *b, float *scale, floa
     if (x1 - x0 > mid && x0 < 0.0f && y0 > (float)s->height * 0.7f) {
         *scale = 1.0f / vexx_wide;
         *shift = mid - mid / vexx_wide;
+        plate0 = plate1 > 0.0f ? fminf(plate0, y0) : y0;
+        plate1 = fmaxf(plate1, y1);
         return 1;
     }
     to0 = mid + (x0 - mid) / vexx_wide;
