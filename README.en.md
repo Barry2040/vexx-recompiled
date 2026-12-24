@@ -31,7 +31,7 @@
 
 | | |
 |---|---|
-| 🚀 **Launcher** | Choose the ISO, wait, play. It downloads the compiler and tools itself the first time and checks them by SHA-256 |
+| 🚀 **Launcher** | Choose the ISO, wait, play. It downloads the compiler and tools itself the first time and checks them by SHA-256. Under "Steam" you add VEXX to your Steam library and choose whether Steam opens the launcher first or the game directly |
 | 🎨 **Graphics** | 480p to 4K, really drawn at that resolution and not just scaled up. Optional 16:9 widescreen with more view to the sides, up to 16x sharper textures, anti-aliasing (FXAA) and VSync. Films are sharpened when scaled up. Own Direct3D 11 renderer, window or full screen (F11) |
 | 🔊 **Sound** | Volume from mute to 100 % for everything together. Music, effects and speech are set separately in the game under Options, Sound |
 | 🧭 **In-game menu** | `F1` opens it at any time: saves, picture and sound, controls and mods. Picture and volume change at once behind the menu, without a restart |

@@ -114,6 +114,16 @@
     <Image x:Name="Scene" Stretch="Fill"/>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,10">
       <Button x:Name="Update" Style="{StaticResource Link}" FontSize="12" Foreground="{StaticResource Moon}" Visibility="Collapsed"/>
+      <Button x:Name="Steam" Style="{StaticResource Link}" FontSize="12" Content="Steam"/>
+      <Popup x:Name="SteamMenu" PlacementTarget="{Binding ElementName=Steam}" Placement="Top" StaysOpen="False" AllowsTransparency="True">
+        <Border Background="#05080E" BorderBrush="{StaticResource Edge}" BorderThickness="1" CornerRadius="4" Padding="20,16,12,20">
+          <StackPanel>
+            <TextBlock x:Name="SteamLabel" Style="{StaticResource Label}"/>
+            <WrapPanel x:Name="SteamStart"/>
+            <Button x:Name="SteamAdd" HorizontalAlignment="Left" Margin="0,8,8,0"/>
+          </StackPanel>
+        </Border>
+      </Popup>
       <Button x:Name="Report" Style="{StaticResource Link}" FontSize="12"/>
       <TextBlock x:Name="Version" VerticalAlignment="Center" FontSize="12"
                  Foreground="{StaticResource Muted}" Typography.NumeralAlignment="Tabular"/>

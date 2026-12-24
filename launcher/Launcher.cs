@@ -18,6 +18,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Interop;
 using Microsoft.Win32;
 using System.Windows.Markup;
@@ -79,6 +81,15 @@ class Launcher
         { "Logs", new[] { "Journaux", "Registros", "Log", "Registos" } },
         { "Report a bug", new[] { "Signaler un bug", "Informar de un error", "Segnala un bug", "Reportar um erro" } },
         { "The report could not be made: ", new[] { "Le rapport n'a pas pu être créé : ", "No se pudo crear el informe: ", "Impossibile creare il rapporto: ", "Não foi possível criar o relatório: " } },
+        { "Add to Steam", new[] { "Ajouter à Steam", "Añadir a Steam", "Aggiungi a Steam", "Adicionar à Steam" } },
+        { "Starting from Steam opens", new[] { "Le lancement depuis Steam ouvre", "Al iniciar desde Steam se abre", "L'avvio da Steam apre", "Iniciar pela Steam abre" } },
+        { "Launcher first", new[] { "D'abord le launcher", "Primero el launcher", "Prima il launcher", "Primeiro o launcher" } },
+        { "Game directly", new[] { "Directement le jeu", "Directamente el juego", "Subito il gioco", "Diretamente o jogo" } },
+        { "Steam has to restart to show VEXX. That ends running Steam games and pauses downloads. Restart Steam now?", new[] { "Steam doit redémarrer pour afficher VEXX. Cela ferme les jeux Steam en cours et met les téléchargements en pause. Redémarrer Steam maintenant ?", "Steam tiene que reiniciarse para mostrar VEXX. Eso cierra los juegos de Steam abiertos y pausa las descargas. ¿Reiniciar Steam ahora?", "Steam deve riavviarsi per mostrare VEXX. Questo chiude i giochi Steam aperti e mette in pausa i download. Riavviare Steam ora?", "A Steam tem de reiniciar para mostrar o VEXX. Isso fecha os jogos da Steam abertos e pausa as transferências. Reiniciar a Steam agora?" } },
+        { "VEXX is in your Steam library.", new[] { "VEXX est dans ta bibliothèque Steam.", "VEXX está en tu biblioteca de Steam.", "VEXX è nella tua libreria di Steam.", "O VEXX está na tua biblioteca da Steam." } },
+        { "VEXX could not be added to Steam: ", new[] { "Impossible d'ajouter VEXX à Steam : ", "No se pudo añadir VEXX a Steam: ", "Impossibile aggiungere VEXX a Steam: ", "Não foi possível adicionar o VEXX à Steam: " } },
+        { "Steam did not close.", new[] { "Steam ne s'est pas fermé.", "Steam no se cerró.", "Steam non si è chiuso.", "A Steam não fechou." } },
+        { "Sign in to Steam once first.", new[] { "Connecte-toi d'abord une fois à Steam.", "Primero inicia sesión una vez en Steam.", "Prima accedi una volta a Steam.", "Primeiro inicia sessão uma vez na Steam." } },
         { "Version {0} is out", new[] { "La version {0} est sortie", "Ya está la versión {0}", "È uscita la versione {0}", "Já saiu a versão {0}" } },
         { "Set up again", new[] { "Réinstaller", "Reinstalar", "Reinstalla", "Reinstalar" } },
         { "Choose your disc image", new[] { "Choisis ton image disque", "Elige tu imagen de disco", "Scegli l'immagine del disco", "Escolhe a tua imagem de disco" } },
@@ -138,15 +149,21 @@ class Launcher
     string newer, newerUrl;     // a later release on GitHub, if there is one
     static readonly string[][] Resolutions = {
         new[] { "480", "480p" }, new[] { "720", "720p" }, new[] { "1080", "1080p" }, new[] { "1440", "1440p" }, new[] { "2160", "4K" } };
-    string language, screen = "window", lines = "1080";
+    static string language, screen = "window", lines = "1080", steamStart = "launcher";
 
     T0 Get<T0>(string name) { return (T0)w.FindName(name); }
     TextBlock Text(string name) { return Get<TextBlock>(name); }
     Button Btn(string name) { return Get<Button>(name); }
 
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
+        LoadSettings();
+        if (args.Contains("--play") && steamStart == "game" && Installed())    // --play: started from Steam
+        {
+            PlayOnly();
+            return;
+        }
         bool first;
         using (new Mutex(true, "VEXX Launcher " + Root.ToLowerInvariant().GetHashCode(), out first))
         {
@@ -166,7 +183,6 @@ class Launcher
             w = (Window)XamlReader.Load(s);
         Get<Image>("Scene").Source = BitmapFrame.Create(Assembly.GetExecutingAssembly().GetManifestResourceStream("scene.jpg"),
                                                         BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-        LoadSettings();
 
         var version = ReadLine("version.txt");
         if (version != null) Text("Version").Text = "Version " + version;
@@ -185,6 +201,11 @@ class Launcher
         Btn("Saves").Click += delegate { Open("saves"); };
         Btn("Log").Click += delegate { Open("logs"); };
         Btn("Report").Click += delegate { Report(); };
+        var menu = Get<Popup>("SteamMenu");
+        Btn("Steam").Click += delegate { menu.IsOpen = true; };
+        menu.Opened += delegate { Btn("SteamAdd").Focus(); };
+        menu.Child.PreviewKeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Escape) { menu.IsOpen = false; Btn("Steam").Focus(); } };
+        Btn("SteamAdd").Click += delegate { menu.IsOpen = false; AddToSteam(); };
         Btn("Update").Click += delegate { Process.Start(newerUrl); };
         CheckForUpdate();
         foreach (var tab in new[] { "GameTab", "KeysTab" })
@@ -209,6 +230,8 @@ class Launcher
         Btn("Saves").Content = T("Spielstände", "Saved games");
         Btn("Log").Content = T("Protokolle", "Logs");
         Btn("Reinstall").Content = T("Neu einrichten", "Set up again");
+        Text("SteamLabel").Text = T("Start aus Steam öffnet", "Starting from Steam opens");
+        Btn("SteamAdd").Content = T("Zu Steam hinzufügen", "Add to Steam");
         Btn("Report").Content = T("Fehler melden", "Report a bug");
         Btn("Update").Content = string.Format(T("Version {0} ist da", "Version {0} is out"), newer);
         Text("DropHint").Text = T("oder die Datei in dieses Fenster ziehen", "or drop the file on this window");
@@ -252,7 +275,7 @@ class Launcher
 
     void ShowSettings()
     {
-        foreach (var panel in new[] { "Languages", "Screens", "Lines" })
+        foreach (var panel in new[] { "Languages", "Screens", "Lines", "SteamStart" })
             Get<WrapPanel>(panel).Children.Clear();
         // Short codes keep all six on one line; the full name stands in the label above them.
         foreach (var l in GameLanguages)
@@ -262,6 +285,8 @@ class Launcher
         Option("Screens", T("Vollbild", "Full screen"), screen == "full", delegate { screen = "full"; SaveSettings(); });
         foreach (var l in Resolutions)
             Option("Lines", l[1], l[0] == lines, delegate { lines = l[0]; SaveSettings(); });
+        Option("SteamStart", T("Erst den Launcher", "Launcher first"), steamStart == "launcher", delegate { steamStart = "launcher"; SaveSettings(); });
+        Option("SteamStart", T("Direkt das Spiel", "Game directly"), steamStart == "game", delegate { steamStart = "game"; SaveSettings(); });
     }
 
     // After the player picks a language: the whole launcher in it. Later, as the click is still being handled.
@@ -329,6 +354,7 @@ class Launcher
         Btn("Saves").Visibility = Visible(Directory.Exists(Root + "saves"));
         Btn("Log").Visibility = Visible(Directory.Exists(Root + "logs"));
         Btn("Reinstall").Visibility = Visible(!work && (play || update));
+        Btn("Steam").Visibility = Visible(play && SteamPath() != null);
         Btn("Play").IsEnabled = Btn("Reinstall").IsEnabled = game == null;
         Btn("Play").Content = game == null ? T("Spielen", "Play") : T("VEXX läuft", "VEXX is running");
         ShowLanguage();     // after setting up, the disc may be another one
@@ -437,7 +463,7 @@ class Launcher
 
     static void Open(string folder) { Process.Start("explorer.exe", "\"" + Path.GetFullPath(Root + folder) + "\""); }
 
-    void LoadSettings()
+    static void LoadSettings()
     {
         language = GameLanguages[0][0];
         var settings = File.Exists(Root + "launcher.ini") ? File.ReadAllLines(Root + "launcher.ini") : new string[0];
@@ -448,13 +474,14 @@ class Launcher
             if (kv[0] == "language" && GameLanguages.Any(l => l[0] == kv[1])) language = kv[1];
             if (kv[0] == "screen" && (kv[1] == "window" || kv[1] == "full")) screen = kv[1];
             if (kv[0] == "lines" && Resolutions.Any(l => l[0] == kv[1])) lines = kv[1];
+            if (kv[0] == "steam" && (kv[1] == "launcher" || kv[1] == "game")) steamStart = kv[1];
         }
         ui = GameLanguages.First(l => l[0] == language)[2];
     }
 
     void SaveSettings()
     {
-        var mine = new[] { "language=" + language, "screen=" + screen, "lines=" + lines };
+        var mine = new[] { "language=" + language, "screen=" + screen, "lines=" + lines, "steam=" + steamStart };
         try
         {
             // The menu in the game keeps its own settings in the same file.
@@ -673,9 +700,137 @@ class Launcher
         else e.Cancel = true;
     }
 
+    // ---- Steam ----------------------------------------------------------
+
+    static string SteamPath()
+    {
+        var path = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string;
+        return path != null && File.Exists(path + "/steam.exe") ? path : null;
+    }
+
+    // Steam keeps games of other origin in one file per account and may write over it while it runs.
+    async void AddToSteam()
+    {
+        string steam = SteamPath(), title = "VEXX Launcher";
+        if (steam == null) return;
+        Btn("Steam").IsEnabled = false;
+        try
+        {
+            string file = ShortcutsFile(steam), exe = Assembly.GetExecutingAssembly().Location;
+            byte[] old = File.Exists(file) ? File.ReadAllBytes(file) : null;
+            if (WithShortcut(old, exe) != old)
+            {
+                bool running = SteamRuns();
+                if (running)
+                {
+                    if (MessageBox.Show(w, T("Steam muss neu starten, damit VEXX dort erscheint. Das beendet laufende Steam-Spiele und unterbricht Downloads. Steam jetzt neu starten?",
+                            "Steam has to restart to show VEXX. That ends running Steam games and pauses downloads. Restart Steam now?"),
+                            title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                    Process.Start(steam + "/steam.exe", "-shutdown");
+                    await Task.Run(delegate { for (int i = 0; i < 60 && SteamRuns(); i++) Thread.Sleep(500); });
+                    if (SteamRuns()) throw new IOException(T("Steam hat sich nicht beendet.", "Steam did not close."));
+                }
+                try
+                {
+                    old = File.Exists(file) ? File.ReadAllBytes(file) : null;      // Steam may have written it while closing
+                    File.WriteAllBytes(file + ".vexx-new", WithShortcut(old, exe));
+                    if (old == null) File.Move(file + ".vexx-new", file);
+                    else File.Replace(file + ".vexx-new", file, file + ".vexx-backup");
+                }
+                finally { if (running) Process.Start(steam + "/steam.exe"); }
+            }
+            MessageBox.Show(w, T("VEXX ist in deiner Steam-Bibliothek.", "VEXX is in your Steam library."), title);
+        }
+        catch (Exception e)
+        {
+            MessageBox.Show(w, T("VEXX ließ sich nicht zu Steam hinzufügen: ", "VEXX could not be added to Steam: ") + e.Message, title);
+        }
+        finally { Btn("Steam").IsEnabled = true; }
+    }
+
+    static bool SteamRuns() { return Process.GetProcessesByName("steam").Length > 0; }
+
+    // Of the account that is signed in, else of the one that was last.
+    static string ShortcutsFile(string steam)
+    {
+        long id = Convert.ToInt64(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam\ActiveProcess", "ActiveUser", 0) ?? 0) & 0xFFFFFFFF;
+        string users = steam + "/config/loginusers.vdf";
+        if (id == 0 && File.Exists(users))
+        {
+            var last = Regex.Match(File.ReadAllText(users), "\"(\\d{17})\"\\s*\\{[^}]*\"MostRecent\"\\s*\"1\"", RegexOptions.IgnoreCase);
+            if (last.Success) id = long.Parse(last.Groups[1].Value) & 0xFFFFFFFF;
+        }
+        string dir = steam + "/userdata/" + id + "/config";
+        if (id == 0 || !Directory.Exists(dir)) throw new IOException(T("Melde dich zuerst einmal in Steam an.", "Sign in to Steam once first."));
+        return dir + "/shortcuts.vdf";
+    }
+
+    // shortcuts.vdf with an entry for exe; the same array if it has one. Throws when the file is not as expected.
+    internal static byte[] WithShortcut(byte[] old, string exe)
+    {
+        if (old == null || old.Length == 0) old = new byte[] { 0 }.Concat(Encoding.UTF8.GetBytes("shortcuts\0")).Concat(new byte[] { 8, 8 }).ToArray();
+        int at = 1, last = -1, n;
+        if (old[0] != 0 || ReadText(old, ref at).ToLowerInvariant() != "shortcuts") throw new InvalidDataException("shortcuts.vdf");
+        bool there = false;
+        SkipMap(old, ref at, 0, (depth, key, value) => {
+            if (depth == 0 && int.TryParse(key, out n)) last = Math.Max(last, n);
+            if (depth == 1 && key.ToLowerInvariant() == "exe" && string.Equals(value.Trim('"'), exe, StringComparison.OrdinalIgnoreCase)) there = true; });
+        if (at != old.Length - 1 || old[at] != 8) throw new InvalidDataException("shortcuts.vdf");
+        if (there) return old;
+
+        var entry = new MemoryStream();
+        var to = new BinaryWriter(entry);
+        Action<byte, string> name = (type, s) => { to.Write(type); to.Write(Encoding.UTF8.GetBytes(s + "\0")); };
+        Action<string, string> text = (key, s) => { name(1, key); to.Write(Encoding.UTF8.GetBytes(s + "\0")); };
+        Action<string, uint> number = (key, v) => { name(2, key); to.Write(v); };
+        name(0, (last + 1).ToString());
+        using (var sha = SHA256.Create())       // any number of its own with the top bit set
+            number("appid", BitConverter.ToUInt32(sha.ComputeHash(Encoding.UTF8.GetBytes(exe.ToLowerInvariant())), 0) | 0x80000000);
+        text("AppName", "VEXX");
+        text("Exe", "\"" + exe + "\"");
+        text("StartDir", Path.GetDirectoryName(exe) + "\\");
+        text("icon", exe);
+        text("ShortcutPath", "");
+        text("LaunchOptions", "--play");
+        number("IsHidden", 0);
+        number("AllowDesktopConfig", 1);
+        number("AllowOverlay", 1);
+        number("OpenVR", 0);
+        number("LastPlayTime", 0);
+        name(0, "tags");
+        to.Write(new byte[] { 8, 8 });
+        return old.Take(at - 1).Concat(entry.ToArray()).Concat(old.Skip(at - 1)).ToArray();
+    }
+
+    static string ReadText(byte[] b, ref int at)
+    {
+        int end = Array.IndexOf(b, (byte)0, at);
+        if (end < 0) throw new InvalidDataException("shortcuts.vdf");
+        string s = Encoding.UTF8.GetString(b, at, end - at);
+        at = end + 1;
+        return s;
+    }
+
+    // Steam's binary format: a type byte, a name, a value; 0 opens a map, 1 is text, 2 a 32-bit number, 8 closes the map.
+    static void SkipMap(byte[] b, ref int at, int depth, Action<int, string, string> seen)
+    {
+        while (at < b.Length)
+        {
+            byte type = b[at++];
+            if (type == 8) return;
+            if (type > 2) break;
+            string key = ReadText(b, ref at), value = "";
+            if (type == 1) value = ReadText(b, ref at);
+            seen(depth, key, value);
+            if (type == 2) at += 4;
+            if (type == 0) SkipMap(b, ref at, depth + 1, seen);
+        }
+        throw new InvalidDataException("shortcuts.vdf");
+    }
+
     // ---- play -----------------------------------------------------------
 
-    void Play()
+    static ProcessStartInfo GameStart()
     {
         Directory.CreateDirectory(Root + "logs");
         var start = new ProcessStartInfo(Root + "build/vexx.exe") { WorkingDirectory = Root, UseShellExecute = false };
@@ -683,17 +838,43 @@ class Launcher
         start.EnvironmentVariables["RECOMP_FULLSCREEN"] = screen == "full" ? "1" : "0";
         start.EnvironmentVariables["VEXX_HEIGHT"] = lines;
         start.EnvironmentVariables["VEXX_LOG"] = "logs/vexx.log";
+        return start;
+    }
+
+    static string Crashed()
+    {
+        return T("VEXX ist unerwartet beendet worden. Das Protokoll vexx.log zeigt, was passiert ist.",
+                 "VEXX ended unexpectedly. The log vexx.log shows what happened.");
+    }
+
+    // For Steam: the game without the launcher's window. Stays until the game ends, so that Steam sees it running.
+    static void PlayOnly()
+    {
+        string message;
+        try
+        {
+            using (var p = Process.Start(GameStart()))
+            {
+                p.WaitForExit();
+                message = p.ExitCode == 0 ? null : Crashed();
+            }
+        }
+        catch (Win32Exception e) { message = T("VEXX ließ sich nicht starten: ", "VEXX could not be started: ") + e.Message; }
+        if (message != null) MessageBox.Show(message, "VEXX Launcher");
+    }
+
+    void Play()
+    {
         string message = "";
         try
         {
-            var p = new Process { StartInfo = start, EnableRaisingEvents = true };
+            var p = new Process { StartInfo = GameStart(), EnableRaisingEvents = true };
             p.Exited += delegate {
                 w.Dispatcher.BeginInvoke((Action)delegate {
                     game = null;
                     LoadSettings();     // may have been changed in the game's menu
                     ShowSettings();
-                    Show(p.ExitCode == 0 ? "" : T("VEXX ist unerwartet beendet worden. Das Protokoll vexx.log zeigt, was passiert ist.",
-                                                  "VEXX ended unexpectedly. The log vexx.log shows what happened."));
+                    Show(p.ExitCode == 0 ? "" : Crashed());
                     w.WindowState = WindowState.Normal;
                     w.Activate(); }); };
             p.Start();
