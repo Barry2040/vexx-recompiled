@@ -105,8 +105,8 @@ This is the default. With `F1` under "Controls" you can assign every key yoursel
 | Menu with mouse or controller | ⬜ untested, tested with keyboard |
 | Keyboard, own keys | ✅ tested |
 | Camera with the mouse | 🔶 turning and height measured in the game, but only with simulated movements |
-| Xbox controller | 🔶 only with simulated input, not with a real device |
-| Sound | 🔶 only measured (no dropouts, no clipping) |
+| Xbox controller | ✅ played with a real device |
+| Sound | ✅ fine while playing, no dropouts, no clipping |
 | US disc | 🔶 title menu, new game up to the tutorial, `F1`, `F5` and `F9` – widescreen, mouse camera and everything after untested |
 | Later worlds | ⬜ untested |
 | Slower PCs | ⬜ untested |

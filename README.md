@@ -105,8 +105,8 @@ So ist es ab Werk. Mit `F1` unter „Steuerung“ legst du jede Taste selbst fes
 | Menü mit Maus oder Controller | ⬜ ungetestet, mit Tastatur getestet |
 | Tastatur, eigene Tasten | ✅ getestet |
 | Kamera mit der Maus | 🔶 Drehen und Höhe im Spiel gemessen, aber nur mit simulierten Bewegungen |
-| Xbox-Controller | 🔶 nur mit simulierten Eingaben, nicht mit einem echten Gerät |
-| Ton | 🔶 nur gemessen (keine Aussetzer, kein Übersteuern) |
+| Xbox-Controller | ✅ mit echtem Gerät gespielt |
+| Ton | ✅ beim Spielen in Ordnung, keine Aussetzer, kein Übersteuern |
 | US-Disc | 🔶 Titelmenü, neues Spiel bis ins Tutorial, `F1`, `F5` und `F9` – Breitbild, Maus-Kamera und alles danach ungetestet |
 | Spätere Welten | ⬜ ungetestet |
 | Langsamere PCs | ⬜ ungetestet |
