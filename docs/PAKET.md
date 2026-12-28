@@ -5,7 +5,7 @@ Macht aus deiner eigenen Xbox-Disc-Kopie von VEXX ein Windows-Programm. Dieses P
 **Du brauchst**
 - Windows 10 oder 11, 64 Bit, und eine Grafikkarte mit Direct3D 11
 - eine ISO der europäischen Fassung (En, Fr, De, Es, It, Pt) oder der amerikanischen (nur Englisch)
-- etwa 4 GB freien Platz und beim ersten Mal eine Internetverbindung
+- etwa 4 GB freien Platz
 
 **So geht es**
 1. Das Paket in einen Ordner entpacken, in den du schreiben darfst, zum Beispiel unter „Dokumente“.
@@ -20,7 +20,7 @@ Spielstände liegen in `saves`, Protokolle in `logs`. Zum Entfernen den Ordner l
 
 Turns your own Xbox disc image of VEXX into a Windows program. This package contains no game data and no game code: both are made on your PC from your ISO.
 
-**You need** Windows 10 or 11 (64-bit) with a Direct3D 11 graphics card, an ISO of the European release (En, Fr, De, Es, It, Pt) or the American one (English only), about 4 GB of free space, and an internet connection the first time.
+**You need** Windows 10 or 11 (64-bit) with a Direct3D 11 graphics card, an ISO of the European release (En, Fr, De, Es, It, Pt) or the American one (English only), and about 4 GB of free space.
 
 **How to** unpack this package to a folder you can write to, start `VEXX Launcher.exe`, choose your ISO and wait for "Play".
 
@@ -29,5 +29,7 @@ Turns your own Xbox disc image of VEXX into a Windows program. This package cont
 Saved games are in `saves`, logs in `logs`. To remove everything, delete the folder.
 
 ---
+
+The build tools in `toolchain/downloads` are the unchanged archives of [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) (LLVM, mingw-w64, Python, BusyBox), [CMake](https://pypi.org/project/cmake/4.5.1/), [Ninja](https://pypi.org/project/ninja/1.13.2/) and [Capstone](https://pypi.org/project/capstone/5.0.9/). Their licences are inside, their sources are at these links.
 
 Built with [xboxrecomp](https://github.com/sp00nznet/xboxrecomp) (changes in `patches/`, licences in `xboxrecomp/LICENSES`). VEXX belongs to its rights holders; this project is not connected with them.

@@ -31,7 +31,7 @@
 
 | | |
 |---|---|
-| 🚀 **Launcher** | Choose the ISO, wait, play. It downloads the compiler and tools itself the first time and checks them by SHA-256. Under "Steam" you add VEXX to your Steam library and choose whether Steam opens the launcher first or the game directly |
+| 🚀 **Launcher** | Choose the ISO, wait, play. The compiler and tools come with the package and are checked by SHA-256. Under "Steam" you add VEXX to your Steam library and choose whether Steam opens the launcher first or the game directly |
 | 🎨 **Graphics** | 480p to 4K, really drawn at that resolution and not just scaled up. Optional 16:9 widescreen with more view to the sides, up to 16x sharper textures, anti-aliasing (FXAA) and VSync. Films are sharpened when scaled up. Own Direct3D 11 renderer, window or full screen (F11) |
 | 🔊 **Sound** | Volume from mute to 100 % for everything together. Music, effects and speech are set separately in the game under Options, Sound |
 | 🧭 **In-game menu** | `F1` opens it at any time: saves, picture and sound, controls and mods. Picture and volume change at once behind the menu, without a restart |
@@ -46,7 +46,7 @@
 **You need**
 - Windows 10 or 11 (64-bit) and a graphics card with Direct3D 11
 - an ISO of your VEXX disc from **Europe** (En, Fr, De, Es, It, Pt) or the **USA** (English only) – the launcher refuses other releases
-- about 4 GB of free space and internet the first time (about 240 MB of tools)
+- about 4 GB of free space
 
 **How to**
 1. Download the [latest release](https://github.com/Barry2040/vexx-recompiled/releases/latest) and unpack it to a folder you can write to.
