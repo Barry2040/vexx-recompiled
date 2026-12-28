@@ -13,6 +13,10 @@
   <a href="README.md">Deutsch</a>
 </p>
 
+<p align="center">
+  <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+</p>
+
 > [!WARNING]
 > **Vibe-coded:** This project was made with AI help (Claude) by "vibe coding" – in conversation,
 > step by step, without classic code reviews. It may therefore **contain bugs**.
