@@ -87,13 +87,13 @@ This is the default. With `F1` under "Controls" you can assign every key yoursel
 
 ## 📋 Status
 
-<img src="docs/progress-en.png" alt="Game progress: tutorial and Rift Hub tested, world 1 Timberdale partly, worlds 2 to 6 open" width="100%">
+<img src="docs/progress-en.png" alt="Game progress: tutorial, Rift Hub and world 1 Timberdale tested, worlds 2 to 6 open" width="100%">
 
 | Area | Status |
 |---|---|
 | Title menu, loading, pause menu, inventory | ✅ tested |
 | Tutorial level | ✅ played to the end |
-| Timberdale | ✅ outside, water tower, fights and two Wraithhearts – other hearts open |
+| Timberdale | ✅ completed, runs without problems |
 | Rift Hub, saving and loading | ✅ tested |
 | Quick saves and slots | ✅ main hall, Timberdale, in between, from the title screen and ten times in a row |
 | Widescreen | ✅ title menu, main hall, Timberdale, dialogues, pause menu, inventory |

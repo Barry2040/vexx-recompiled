@@ -87,13 +87,13 @@ So ist es ab Werk. Mit `F1` unter „Steuerung“ legst du jede Taste selbst fes
 
 ## 📋 Stand
 
-<img src="docs/progress-de.png" alt="Spielfortschritt: Tutorial und Rift Hub getestet, Welt 1 Timberdale teilweise, Welten 2 bis 6 offen" width="100%">
+<img src="docs/progress-de.png" alt="Spielfortschritt: Tutorial, Rift Hub und Welt 1 Timberdale getestet, Welten 2 bis 6 offen" width="100%">
 
 | Bereich | Stand |
 |---|---|
 | Titelmenü, Laden, Pausenmenü, Inventar | ✅ getestet |
 | Tutorial-Level | ✅ bis zum Ende gespielt |
-| Timberdale | ✅ draußen, Wasserturm, Kämpfe und zwei Wraithhearts – übrige Herzen offen |
+| Timberdale | ✅ abgeschlossen, läuft ohne Probleme |
 | Rift Hub, Speichern und Laden | ✅ getestet |
 | Schnellspeicher und Plätze | ✅ Haupthalle, Timberdale, dazwischen, aus dem Titelbild und zehnmal hintereinander |
 | Breitbild | ✅ Titelmenü, Haupthalle, Timberdale, Dialoge, Pausenmenü, Inventar |

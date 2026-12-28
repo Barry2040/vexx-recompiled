@@ -13,7 +13,7 @@ W, H, BG, TEXT, QUIET, MOON, OPEN, LINE = 1800, 392, "#05080E", "#E3E9ED", "#A3B
 STAGES = [
     ("Tutorial", "Tutorial", 1),
     ("Rift Hub", "Rift Hub", 1),
-    ("Welt 1\nTimberdale", "World 1\nTimberdale", 0.5),
+    ("Welt 1\nTimberdale", "World 1\nTimberdale", 1),
     ("Welt 2", "World 2", 0),
     ("Welt 3", "World 3", 0),
     ("Welt 4", "World 4", 0),
