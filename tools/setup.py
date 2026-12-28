@@ -1,12 +1,14 @@
-"""Builds VEXX from the player's own disc image.
+"""Builds VEXX from the player's own disc image, or from the folder with its files.
 
-  python tools/setup.py install GAME.ISO   unpack, translate, compile
+  python tools/setup.py install COPY       unpack, translate, compile
   python tools/setup.py update             translate and compile with the files already unpacked
+  python tools/setup.py prepare [COPY]     only what is missing for this version and this copy
   python tools/setup.py regen | build      one half of it (development)
 
 Runs with the Python of toolchain/llvm-mingw; capstone, cmake and ninja are in toolchain/py.
 The launcher reads lines starting with "@@": "@@ PERCENT STEP" and "@@ error CODE".
 """
+import contextlib
 import ctypes
 import hashlib
 import json
@@ -93,17 +95,38 @@ def progress(percent, step):
     print(f"@@ {percent:.0f} {step}", flush=True)
 
 
-def extract(iso):
+def current():
+    """Whether build/ holds this version, made from the files in game/."""
+    return DONE.exists() and STAMP.exists() and (ROOT / "build/vexx.exe").exists() and STAMP.read_text() == version()
+
+
+def version():
+    path = ROOT / "version.txt"
+    return path.read_text().strip() if path.exists() else "dev"
+
+
+def extract(copy, again=True):
+    """Fills game/ from a disc image or a folder; again=False: not when the same disc is already there."""
     progress(0, "extract")
+    folder = Path(copy).resolve() if os.path.isdir(copy) else None
     try:
-        with open(iso, "rb") as f:
-            entries = sorted(xiso.files(f))
+        with contextlib.nullcontext() if folder else open(copy, "rb") as f:
+            entries = sorted((p.relative_to(folder).as_posix(), p, p.stat().st_size) for p in folder.rglob("*") if p.is_file()
+                             ) if folder else sorted(xiso.files(f))
             xbe = next((e for e in entries if e[0].lower() == "default.xbe"), None)
             if not xbe:
                 raise SetupError("not-vexx")
-            f.seek(xbe[1])
-            if hashlib.sha256(f.read(xbe[2])).hexdigest() not in builds():
+            if folder:
+                code = xbe[1].read_bytes()
+            else:
+                f.seek(xbe[1])
+                code = f.read(xbe[2])
+            if hashlib.sha256(code).hexdigest() not in builds():
                 raise SetupError("not-vexx")
+            if not again and DONE.exists() and XBE.read_bytes() == code:
+                return
+            if folder and (GAME == folder or GAME in folder.parents or not any(e[0].lower().endswith(".tre") for e in entries)):
+                raise SetupError("bad-iso")     # our own copy, or one without the game's data
             total, done = sum(e[2] for e in entries), 0
             if not DONE.exists() and shutil.disk_usage(ROOT).free < total + 500_000_000:
                 raise SetupError("disk-full")
@@ -112,7 +135,11 @@ def extract(iso):
             DONE.unlink(missing_ok=True)
             for path, offset, size in entries:
                 progress(20 * done / total, "extract")
-                xiso.extract(f, GAME / path, offset, size)
+                if folder:
+                    (GAME / path).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(offset, GAME / path)
+                else:
+                    xiso.extract(f, GAME / path, offset, size)
                 done += size
     except ValueError as e:         # no game partition, unsafe name, truncated
         print(e)
@@ -166,7 +193,11 @@ def build():
     cmake = PY / "cmake/data/bin/cmake.exe"
     ninja = next(PY.glob("**/ninja.exe"))
     cc = (BIN / "x86_64-w64-mingw32-").as_posix()
-    run("configure", [cmake, "-S", ROOT, "-B", ROOT / "build", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
+    # CMake refuses to go on when the folder was moved, or when its last run was cut short.
+    cache = ROOT / "build/CMakeCache.txt"
+    home = f"CMAKE_HOME_DIRECTORY:INTERNAL={ROOT.as_posix()}\n"
+    fresh = ["--fresh"] if cache.exists() and home not in cache.read_text(encoding="utf-8", errors="replace") else []
+    run("configure", [cmake, *fresh, "-S", ROOT, "-B", ROOT / "build", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
                       f"-DCMAKE_MAKE_PROGRAM={ninja.as_posix()}", f"-DCMAKE_C_COMPILER={cc}clang.exe",
                       f"-DCMAKE_CXX_COMPILER={cc}clang++.exe", f"-DCMAKE_RC_COMPILER={cc}windres.exe"], ROOT)
 
@@ -178,12 +209,16 @@ def build():
 
 
 def main(argv):
-    if not argv or argv[0] not in ("install", "update", "regen", "build") or (argv[0] == "install") != (len(argv) == 2):
+    takes = {"install": (2,), "prepare": (1, 2), "update": (1,), "regen": (1,), "build": (1,)}
+    if not argv or len(argv) not in takes.get(argv[0], ()):
         sys.exit(__doc__)
     LOGS.mkdir(exist_ok=True)
     try:
-        if argv[0] == "install":
-            extract(argv[1])
+        if len(argv) == 2:
+            extract(argv[1], again=argv[0] == "install")
+        if argv[0] == "prepare" and current():
+            progress(100, "current")
+            return
         if not DONE.exists():
             raise SetupError("no-game")
         STAMP.unlink(missing_ok=True)
@@ -191,8 +226,7 @@ def main(argv):
             regen()
         if argv[0] != "regen":
             build()
-            version = ROOT / "version.txt"
-            STAMP.write_text(version.read_text().strip() if version.exists() else "dev")
+            STAMP.write_text(version())
             progress(100, "done")
     except SetupError as e:
         print(f"@@ error {e}", flush=True)

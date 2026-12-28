@@ -1,4 +1,4 @@
-// VEXX Launcher: downloads the build tools, builds the game from the player's disc image, starts it.
+// VEXX Launcher: unpacks the build tools, builds the game from the player's disc image, starts it.
 // C# 5, so that the compiler that ships with Windows (.NET Framework 4) can build it: launcher/build.sh
 using System;
 using System.Collections.Generic;
@@ -93,7 +93,7 @@ class Launcher
         { "Version {0} is out", new[] { "La version {0} est sortie", "Ya está la versión {0}", "È uscita la versione {0}", "Já saiu a versão {0}" } },
         { "Set up again", new[] { "Réinstaller", "Reinstalar", "Reinstalla", "Reinstalar" } },
         { "Choose your disc image", new[] { "Choisis ton image disque", "Elige tu imagen de disco", "Scegli l'immagine del disco", "Escolhe a tua imagem de disco" } },
-        { "You need the ISO of your VEXX disc from Europe or the USA. The launcher downloads about 240 MB of tools once, builds the game from your ISO and needs about 4 GB of space. Your ISO is not changed and is not sent anywhere.", new[] { "Il te faut l'ISO de ton disque VEXX d'Europe ou des États-Unis. Le launcher télécharge une seule fois environ 240 Mo d'outils, construit le jeu à partir de ton ISO et a besoin d'environ 4 Go d'espace. Ton ISO n'est pas modifiée et n'est envoyée nulle part.", "Necesitas la ISO de tu disco de VEXX de Europa o de EE. UU. El launcher descarga una sola vez unos 240 MB de herramientas, crea el juego a partir de tu ISO y necesita unos 4 GB de espacio. Tu ISO no se modifica ni se envía a ningún sitio.", "Ti serve la ISO del tuo disco di VEXX europeo o americano. Il launcher scarica una sola volta circa 240 MB di strumenti, crea il gioco dalla tua ISO e richiede circa 4 GB di spazio. La tua ISO non viene modificata né inviata da nessuna parte.", "Precisas da ISO do teu disco de VEXX da Europa ou dos EUA. O launcher descarrega uma única vez cerca de 240 MB de ferramentas, cria o jogo a partir da tua ISO e precisa de cerca de 4 GB de espaço. A tua ISO não é alterada nem enviada para lado nenhum." } },
+        { "You need the ISO of your VEXX disc from Europe or the USA. The launcher builds the game from your ISO and needs about 4 GB of space. Your ISO is not changed and is not sent anywhere.", new[] { "Il te faut l'ISO de ton disque VEXX d'Europe ou des États-Unis. Le launcher construit le jeu à partir de ton ISO et a besoin d'environ 4 Go d'espace. Ton ISO n'est pas modifiée et n'est envoyée nulle part.", "Necesitas la ISO de tu disco de VEXX de Europa o de EE. UU. El launcher crea el juego a partir de tu ISO y necesita unos 4 GB de espacio. Tu ISO no se modifica ni se envía a ningún sitio.", "Ti serve la ISO del tuo disco di VEXX europeo o americano. Il launcher crea il gioco dalla tua ISO e richiede circa 4 GB di spazio. La tua ISO non viene modificata né inviata da nessuna parte.", "Precisas da ISO do teu disco de VEXX da Europa ou dos EUA. O launcher cria o jogo a partir da tua ISO e precisa de cerca de 4 GB de espaço. A tua ISO não é alterada nem enviada para lado nenhum." } },
         { "or drop the file on this window", new[] { "ou glisse le fichier dans cette fenêtre", "o arrastra el archivo a esta ventana", "oppure trascina il file in questa finestra", "ou arrasta o ficheiro para esta janela" } },
         { "Setting up VEXX", new[] { "Installation de VEXX", "Instalando VEXX", "Installazione di VEXX", "A instalar o VEXX" } },
         { "Cancel", new[] { "Annuler", "Cancelar", "Annulla", "Cancelar" } },
@@ -110,7 +110,7 @@ class Launcher
         { "Menu, full screen", new[] { "Menu, plein écran", "Menú, pantalla completa", "Menu, schermo intero", "Menu, ecrã inteiro" } },
         { "Save, load", new[] { "Sauver, charger", "Guardar, cargar", "Salva, carica", "Guardar, carregar" } },
         { "Change them in the game with F1. Pads work too", new[] { "À changer dans le jeu avec F1. Les manettes marchent aussi", "Se cambian en el juego con F1. También funciona con mando", "Si cambiano nel gioco con F1. Funziona anche il controller", "Mudam-se no jogo com F1. Também funciona com comando" } },
-        { "Download tools", new[] { "Télécharger les outils", "Descargar herramientas", "Scaricare gli strumenti", "Descarregar ferramentas" } },
+        { "Unpack tools", new[] { "Extraire les outils", "Extraer herramientas", "Estrarre gli strumenti", "Extrair ferramentas" } },
         { "Unpack ISO", new[] { "Extraire l'ISO", "Extraer la ISO", "Estrarre la ISO", "Extrair a ISO" } },
         { "Translate game code", new[] { "Traduire le code du jeu", "Traducir el código del juego", "Tradurre il codice del gioco", "Traduzir o código do jogo" } },
         { "Build program", new[] { "Construire le programme", "Compilar el programa", "Compilare il programma", "Compilar o programa" } },
@@ -145,7 +145,9 @@ class Launcher
     readonly Dictionary<string, TextBlock> steps = new Dictionary<string, TextBlock>();
     readonly Stopwatch clock = new Stopwatch();
     CancellationTokenSource cancel;
-    Process setup, game;
+    static Process setup;
+    Process game;
+    static Action<double, string, string> Progress;     // percent, step, detail
     string newer, newerUrl;     // a later release on GitHub, if there is one
     static readonly string[][] Resolutions = {
         new[] { "480", "480p" }, new[] { "720", "720p" }, new[] { "1080", "1080p" }, new[] { "1440", "1440p" }, new[] { "2160", "4K" } };
@@ -156,24 +158,23 @@ class Launcher
     Button Btn(string name) { return Get<Button>(name); }
 
     [STAThread]
-    static void Main(string[] args)
+    static int Main(string[] args)
     {
         LoadSettings();
-        if (args.Contains("--play") && steamStart == "game" && Installed())    // --play: started from Steam
-        {
-            PlayOnly();
-            return;
-        }
-        bool first;
+        // For other launchers, see recomplauncher.json: --start is the game without this window, --prepare the setup without it.
+        if (args.Contains("--start") && Installed()) return PlayOnly(true);
+        if (args.Contains("--play") && steamStart == "game" && Installed()) return PlayOnly(false);     // --play: started from Steam
+        bool first, prepare = args.Contains("--prepare");
         using (new Mutex(true, "VEXX Launcher " + Root.ToLowerInvariant().GetHashCode(), out first))
         {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            if (prepare) return Prepare(first, args.Where(a => a.StartsWith("--game=")).Select(a => a.Substring(7)).FirstOrDefault());
             if (!first)
             {
                 MessageBox.Show(T("Der Launcher läuft schon.", "The launcher is already running."), "VEXX Launcher");
-                return;
+                return 0;
             }
-            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            new Application().Run(new Launcher().w);
+            return new Application().Run(new Launcher().w);
         }
     }
 
@@ -184,6 +185,7 @@ class Launcher
         Get<Image>("Scene").Source = BitmapFrame.Create(Assembly.GetExecutingAssembly().GetManifestResourceStream("scene.jpg"),
                                                         BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
 
+        Progress = ShowProgress;
         var version = ReadLine("version.txt");
         if (version != null) Text("Version").Text = "Version " + version;
         for (int i = 0; i < StepKeys.Length; i++)
@@ -263,7 +265,7 @@ class Launcher
             Text = T("Ändern im Spiel mit F1. Controller geht auch", "Change them in the game with F1. Pads work too"),
             Foreground = Look("Muted"), Margin = new Thickness(0, 12, 0, 0), TextWrapping = TextWrapping.Wrap });
 
-        var names = new[] { T("Werkzeuge laden", "Download tools"), T("ISO entpacken", "Unpack ISO"),
+        var names = new[] { T("Werkzeuge entpacken", "Unpack tools"), T("ISO entpacken", "Unpack ISO"),
                             T("Spielcode übersetzen", "Translate game code"), T("Programm bauen", "Build program") };
         for (int i = 0; i < StepKeys.Length; i++) steps[StepKeys[i]].Text = names[i];
     }
@@ -346,8 +348,8 @@ class Launcher
         Text("InstallText").Text = update
             ? T("Die Spieldaten sind schon da. Nur das Programm wird neu gebaut, deine Spielstände bleiben erhalten.",
                 "The game data is already here. Only the program is built again; your saved games are kept.")
-            : T("Du brauchst die ISO deiner VEXX-Disc aus Europa oder den USA. Der Launcher lädt einmalig etwa 240 MB Werkzeuge, baut aus der ISO das Spiel und braucht dafür rund 4 GB Platz. Deine ISO bleibt unverändert und wird nirgendwohin gesendet.",
-                "You need the ISO of your VEXX disc from Europe or the USA. The launcher downloads about 240 MB of tools once, builds the game from your ISO and needs about 4 GB of space. Your ISO is not changed and is not sent anywhere.");
+            : T("Du brauchst die ISO deiner VEXX-Disc aus Europa oder den USA. Der Launcher baut aus der ISO das Spiel und braucht dafür rund 4 GB Platz. Deine ISO bleibt unverändert und wird nirgendwohin gesendet.",
+                "You need the ISO of your VEXX disc from Europe or the USA. The launcher builds the game from your ISO and needs about 4 GB of space. Your ISO is not changed and is not sent anywhere.");
         Btn("Pick").Content = update ? T("Jetzt bauen", "Build now") : T("ISO auswählen", "Choose ISO");
         Text("DropHint").Visibility = Visible(!update);
         Text("Error").Text = Text("PlayNote").Text = message;
@@ -366,6 +368,7 @@ class Launcher
     // GitHub sees the IP address, as with the downloads; nothing else is sent.
     void CheckForUpdate()
     {
+        if (Environment.GetEnvironmentVariable("RECOMPLAUNCHER") == "1") return;    // it brings the updates itself
         var mine = ReadLine("version.txt");
         if (mine == null || !Regex.IsMatch(mine, @"^\d+(\.\d+)*$")) return;      // a copy from git says nothing here
         Task.Run(() => {
@@ -514,7 +517,7 @@ class Launcher
         string error = "";
         try
         {
-            await Task.Run(delegate { GetTools(token); RunSetup(iso, token); });
+            await Task.Run(delegate { GetTools(token); RunSetup(iso == null ? "update" : "install", iso, token); });
         }
         catch (Exception e)
         {
@@ -536,6 +539,7 @@ class Launcher
                                       "The launcher does not know this release of VEXX. It supports the disc from Europe and the one from the USA.");
             case "bad-iso": return T("Diese Datei ist keine lesbare Xbox-Disc-Kopie oder sie ist unvollständig.",
                                      "This file is not a readable Xbox disc image, or it is incomplete.");
+            case "no-game": return T("Wähle deine Disc-Kopie", "Choose your disc image");
             case "disk-full": return T("Der Speicherplatz reicht nicht. Mach etwa 4 GB frei und versuch es noch einmal.",
                                        "There is not enough disk space. Free about 4 GB and try again.");
             case "checksum": return T("Ein Download ist beschädigt angekommen. Versuch es noch einmal.",
@@ -551,7 +555,7 @@ class Launcher
                  "Setup failed. The logs have the details. ") + "(" + e.Message + ")";
     }
 
-    void Progress(double percent, string step, string detail)
+    void ShowProgress(double percent, string step, string detail)
     {
         w.Dispatcher.BeginInvoke((Action)delegate {
             int at = Array.IndexOf(StepKeys, step);
@@ -562,8 +566,41 @@ class Launcher
         });
     }
 
+    // The setup without a window, for launchers that read "progress 0.4 Text" and "wrong-input ID REASON".
+    static int Prepare(bool first, string copy)
+    {
+        var to = TextWriter.Synchronized(new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true });
+        var names = new Dictionary<string, string> { { "tools", "Unpacking the build tools" }, { "extract", "Unpacking your copy of the game" },
+            { "translate", "Translating the game's code" }, { "compile", "Building the game" }, { "current", "Already built" } };
+        Progress = (percent, step, detail) => to.WriteLine(string.Format(CultureInfo.InvariantCulture, "progress {0:0.###} {1} {2}", percent / 100, names[step], detail).TrimEnd());
+        if (!first)
+        {
+            to.WriteLine(T("Der Launcher läuft schon.", "The launcher is already running."));
+            return 1;
+        }
+        if (copy == null && Installed())
+        {
+            Progress(100, "current", "");
+            return 0;
+        }
+        try
+        {
+            GetTools(CancellationToken.None);
+            RunSetup("prepare", copy, CancellationToken.None);
+            return 0;
+        }
+        catch (Exception e)
+        {
+            bool wrong = copy != null && e is SetupFailed && (e.Message == "not-vexx" || e.Message == "bad-iso");
+            if (!wrong && e is SetupFailed && e.Message != "checksum")
+                foreach (var line in File.ReadLines(Root + "logs/setup.log").Reverse().Take(8).Reverse()) to.WriteLine(line);
+            to.WriteLine((wrong ? "wrong-input game " : "") + Explain(e));
+            return 1;
+        }
+    }
+
     // The first quarter of the bar.
-    void GetTools(CancellationToken token)
+    static void GetTools(CancellationToken token)
     {
         Directory.CreateDirectory(Root + "logs");
         long total = Downloads.Sum(d => d.Size), done = 0;
@@ -591,11 +628,17 @@ class Launcher
         }
     }
 
-    void Fetch(Download d, string file, long done, long total, CancellationToken token)
+    // From toolchain/downloads, which the release brings along; a copy from git has to download.
+    static void Fetch(Download d, string file, long done, long total, CancellationToken token)
     {
-        var request = (HttpWebRequest)WebRequest.Create(d.Url);
-        request.UserAgent = "setup";
-        request.Timeout = request.ReadWriteTimeout = 30000;
+        string local = Root + "toolchain/downloads/" + Path.GetFileName(d.Url);
+        var request = File.Exists(local) ? WebRequest.Create(new Uri(Path.GetFullPath(local))) : WebRequest.Create(d.Url);
+        var http = request as HttpWebRequest;
+        if (http != null)
+        {
+            http.UserAgent = "setup";
+            http.Timeout = http.ReadWriteTimeout = 30000;
+        }
         using (var sha = SHA256.Create())
         {
             using (var response = request.GetResponse())
@@ -622,7 +665,7 @@ class Launcher
         }
     }
 
-    void Unzip(string file, string dir, long done, long total, CancellationToken token)
+    static void Unzip(string file, string dir, long done, long total, CancellationToken token)
     {
         Progress(25.0 * done / total, "tools", T("entpacken", "unpacking"));
         using (var zip = ZipFile.OpenRead(file))
@@ -643,11 +686,12 @@ class Launcher
     }
 
     // The rest of the bar; tools/setup.py reports "@@ PERCENT STEP" or "@@ error CODE".
-    void RunSetup(string iso, CancellationToken token)
+    static void RunSetup(string verb, string copy, CancellationToken token)
     {
+        if (copy != null && copy.EndsWith("\\")) copy += ".";      // "D:\" would take the closing quote with it
         string error = null;
         var start = new ProcessStartInfo(Root + "toolchain/llvm-mingw/python/bin/python.exe",
-            "-u tools/setup.py " + (iso == null ? "update" : "install \"" + iso + "\"")) {
+            "-u tools/setup.py " + verb + (copy == null ? "" : " \"" + copy + "\"")) {
             WorkingDirectory = Root, UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8 };
@@ -848,19 +892,23 @@ class Launcher
     }
 
     // For Steam: the game without the launcher's window. Stays until the game ends, so that Steam sees it running.
-    static void PlayOnly()
+    // quiet: the caller reports a crash itself, from the exit code.
+    static int PlayOnly(bool quiet)
     {
         string message;
+        int code = 1;
         try
         {
             using (var p = Process.Start(GameStart()))
             {
                 p.WaitForExit();
-                message = p.ExitCode == 0 ? null : Crashed();
+                code = p.ExitCode;
+                message = code == 0 || quiet ? null : Crashed();
             }
         }
         catch (Win32Exception e) { message = T("VEXX ließ sich nicht starten: ", "VEXX could not be started: ") + e.Message; }
         if (message != null) MessageBox.Show(message, "VEXX Launcher");
+        return code;
     }
 
     void Play()
