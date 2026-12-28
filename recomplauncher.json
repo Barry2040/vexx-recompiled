@@ -1,0 +1,178 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "VEXX Recompiled",
+  "repo": "Barry2040/vexx-recompiled",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your copy of Vexx for the original Xbox, from Europe or the USA: its disc image (.iso), or the folder with default.xbe.",
+      "help": "The European disc has English, French, German, Spanish, Italian and Portuguese, the American one only English.",
+      "formats": [{ "type": "file", "extensions": ["iso"] }, { "type": "folder" }],
+      "check": { "file": "default.xbe", "xdvdfs": "default.xbe" },
+      "dumps": [
+        { "name": "Europe", "size": 7825162240, "crc32": "218d5e4e" },
+        { "name": "USA", "size": 7825162240, "crc32": "f09834b1" }
+      ]
+    }
+  ],
+  "prepare": {
+    "program": ["VEXX Launcher.exe"],
+    "args": ["--prepare", "--game={input:game}"],
+    "label": "The game, built on your PC from your copy",
+    "done": ["{install}/build/vexx.exe", "{install}/build/installed.txt"],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": ["VEXX Launcher.exe"],
+    "args": ["--start"],
+    "opens": "game"
+  },
+  "saves": ["{install}/saves/UDATA", "{install}/saves/TDATA"],
+  "folders": {
+    "game": [{ "path": "{install}/game" }],
+    "saves": [{ "path": "{install}/saves" }],
+    "logs": [{ "path": "{install}/logs" }]
+  },
+  "config": [
+    { "id": "main", "format": "ini", "file": [{ "path": "{install}/launcher.ini" }] }
+  ],
+  "settings": [
+    {
+      "id": "language", "label": "Game Language", "group": "Game",
+      "help": "The American disc has the game in English only.",
+      "choices": [
+        { "label": "English", "set": { "language": "1" } },
+        { "label": "Deutsch", "set": { "language": "3" } },
+        { "label": "Français", "set": { "language": "4" } },
+        { "label": "Español", "set": { "language": "5" } },
+        { "label": "Italiano", "set": { "language": "6" } },
+        { "label": "Português", "set": { "language": "9" } }
+      ],
+      "defaults": { "language": "1" }
+    },
+    {
+      "id": "volume", "label": "Volume", "group": "Game",
+      "help": "All of it. Music, effects and speech are in the game's Options, Sound.",
+      "choices": [
+        { "label": "Muted", "set": { "volume": "0" } },
+        { "label": "20%", "set": { "volume": "20" } },
+        { "label": "40%", "set": { "volume": "40" } },
+        { "label": "60%", "set": { "volume": "60" } },
+        { "label": "80%", "set": { "volume": "80" } },
+        { "label": "100%", "set": { "volume": "100" } }
+      ],
+      "defaults": { "volume": "100" }
+    },
+    {
+      "id": "screen", "label": "Display", "group": "Picture",
+      "help": "F11 switches at any time in the game.",
+      "choices": [
+        { "label": "Window", "set": { "screen": "window" } },
+        { "label": "Full screen", "set": { "screen": "full" } }
+      ],
+      "defaults": { "screen": "window" }
+    },
+    {
+      "id": "resolution", "label": "Resolution", "group": "Picture",
+      "help": "What the game draws at. 480p is the console's own. More needs a faster graphics card.",
+      "choices": [
+        { "label": "480p", "set": { "lines": "480" } },
+        { "label": "720p", "set": { "lines": "720" } },
+        { "label": "1080p", "set": { "lines": "1080" } },
+        { "label": "1440p", "set": { "lines": "1440" } },
+        { "label": "4K", "set": { "lines": "2160" } }
+      ],
+      "defaults": { "lines": "1080" }
+    },
+    {
+      "id": "wide", "label": "Picture Format", "group": "Picture",
+      "help": "16:9 shows more of the world on both sides.",
+      "choices": [
+        { "label": "4:3", "set": { "wide": "0" } },
+        { "label": "16:9", "set": { "wide": "1" } }
+      ],
+      "defaults": { "wide": "0" }
+    },
+    {
+      "id": "aa", "label": "Anti-Aliasing", "group": "Picture",
+      "help": "Smooths jagged edges.",
+      "choices": [
+        { "label": "Off", "set": { "aa": "0" } },
+        { "label": "FXAA", "set": { "aa": "1" } }
+      ],
+      "defaults": { "aa": "1" }
+    },
+    {
+      "id": "aniso", "label": "Texture Filter", "group": "Picture",
+      "help": "Keeps distant floors and walls sharp.",
+      "choices": [
+        { "label": "Original", "set": { "aniso": "1" } },
+        { "label": "4x", "set": { "aniso": "4" } },
+        { "label": "16x", "set": { "aniso": "16" } }
+      ],
+      "defaults": { "aniso": "1" }
+    },
+    {
+      "id": "vsync", "label": "V-Sync", "group": "Picture",
+      "help": "Stops tearing, may cost frames at 4K.",
+      "choices": [
+        { "label": "Off", "set": { "vsync": "0" } },
+        { "label": "On", "set": { "vsync": "1" } }
+      ],
+      "defaults": { "vsync": "0" }
+    },
+    {
+      "id": "fps", "label": "Show FPS", "group": "Picture",
+      "help": "In the bottom right corner.",
+      "choices": [
+        { "label": "Off", "set": { "fps": "0" } },
+        { "label": "On", "set": { "fps": "1" } }
+      ],
+      "defaults": { "fps": "0" }
+    },
+    {
+      "id": "mouse", "label": "Mouse Camera", "group": "Mouse",
+      "help": "Turns the camera with the mouse. Keys are set in the game with F1.",
+      "choices": [
+        { "label": "Off", "set": { "mouse": "0" } },
+        { "label": "On", "set": { "mouse": "1" } }
+      ],
+      "defaults": { "mouse": "1" }
+    },
+    {
+      "id": "mouse_speed", "label": "Mouse Speed", "group": "Mouse",
+      "choices": [
+        { "label": "50%", "set": { "mouse_speed": "50" } },
+        { "label": "75%", "set": { "mouse_speed": "75" } },
+        { "label": "100%", "set": { "mouse_speed": "100" } },
+        { "label": "150%", "set": { "mouse_speed": "150" } },
+        { "label": "200%", "set": { "mouse_speed": "200" } },
+        { "label": "300%", "set": { "mouse_speed": "300" } }
+      ],
+      "defaults": { "mouse_speed": "100", "mouse": "1" },
+      "when": { "mouse": "1" }
+    },
+    {
+      "id": "mouse_flip", "label": "Mouse Up, Down", "group": "Mouse",
+      "choices": [
+        { "label": "Normal", "set": { "mouse_flip": "0" } },
+        { "label": "Inverted", "set": { "mouse_flip": "1" } }
+      ],
+      "defaults": { "mouse_flip": "0", "mouse": "1" },
+      "when": { "mouse": "1" }
+    }
+  ],
+  "actions": [
+    { "id": "saves", "label": "Saved Games", "help": "The game's own saves and the saved states.", "open": "saves" },
+    { "id": "logs", "label": "Logs", "help": "What the game and its setup wrote, for bug reports.", "open": "logs" }
+  ],
+  "system": {
+    "windows": { "version": "10", "graphics": { "d3d11": "11_0" } },
+    "minimum": {
+      "os": "Windows 10 or 11, 64-bit",
+      "gpu": "A graphics card with Direct3D 11",
+      "storage": "About 4 GB"
+    }
+  }
+}
