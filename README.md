@@ -108,6 +108,7 @@ So ist es ab Werk. Mit `F1` unter „Steuerung“ legst du jede Taste selbst fes
 | Xbox-Controller | ✅ mit echtem Gerät gespielt |
 | Ton | ✅ beim Spielen in Ordnung, keine Aussetzer, kein Übersteuern |
 | US-Disc | 🔶 Titelmenü, neues Spiel bis ins Tutorial, `F1`, `F5` und `F9` – Breitbild, Maus-Kamera und alles danach ungetestet |
+| Handhelds (Windows) | 🔶 Rückmeldung von einem Gerät mit Ryzen Z1 Extreme, Tempo und Bedienung noch nicht bestätigt |
 | Spätere Welten | ⬜ ungetestet |
 | Langsamere PCs | ⬜ ungetestet |
 | Bildvergleich mit einer echten Xbox | ⬜ offen |

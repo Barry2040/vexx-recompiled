@@ -108,6 +108,7 @@ This is the default. With `F1` under "Controls" you can assign every key yoursel
 | Xbox controller | ✅ played with a real device |
 | Sound | ✅ fine while playing, no dropouts, no clipping |
 | US disc | 🔶 title menu, new game up to the tutorial, `F1`, `F5` and `F9` – widescreen, mouse camera and everything after untested |
+| Handhelds (Windows) | 🔶 one report from a device with a Ryzen Z1 Extreme, speed and controls not confirmed yet |
 | Later worlds | ⬜ untested |
 | Slower PCs | ⬜ untested |
 | Picture comparison with a real Xbox | ⬜ open |
