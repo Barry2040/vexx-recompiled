@@ -49,7 +49,7 @@ def main(version):
     for name in FILES:
         (out / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / name, out / name)
-    shutil.copy2(ROOT / "docs/PAKET.md", out / "README.md")
+    shutil.copy2(ROOT / "docs/PACKAGE.md", out / "README.md")
     (out / "version.txt").write_text(version)
     build_tools(out / "toolchain/downloads")
 

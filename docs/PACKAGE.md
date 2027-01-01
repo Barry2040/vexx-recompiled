@@ -1,3 +1,15 @@
+# VEXX on the PC
+
+Turns your own Xbox disc image of VEXX into a Windows program. This package contains no game data and no game code: both are made on your PC from your ISO.
+
+**You need** Windows 10 or 11 (64-bit) with a Direct3D 11 graphics card, an ISO of the European release (En, Fr, De, Es, It, Pt) or the American one (English only), and about 4 GB of free space.
+
+**How to** unpack this package to a folder you can write to, start `VEXX Launcher.exe`, choose your ISO and wait for "Play".
+
+**In the game:** `F1` opens the menu with saved states, picture and sound (up to 4K, widescreen, anti-aliasing, vsync, volume), controls (your own keys, mouse camera) and mods. `F5` saves quickly, `F9` loads. These states belong to the version that made them; before an update, also save in the game itself.
+
+Saved games are in `saves`, logs in `logs`. To remove everything, delete the folder.
+
 # VEXX auf dem PC
 
 Macht aus deiner eigenen Xbox-Disc-Kopie von VEXX ein Windows-Programm. Dieses Paket enthält keine Spieldaten und keinen Spielcode: Beides entsteht auf deinem PC aus deiner ISO.
@@ -15,18 +27,6 @@ Macht aus deiner eigenen Xbox-Disc-Kopie von VEXX ein Windows-Programm. Dieses P
 **Im Spiel:** `F1` öffnet das Menü mit Spielständen, Bild und Ton (bis 4K, Breitbild, Kantenglättung, VSync, Lautstärke), Steuerung (eigene Tasten, Maus-Kamera) und Mods. `F5` speichert schnell, `F9` lädt. Diese Schnellspeicher gehören zur jeweiligen Version; speichere vor einem Update auch im Spiel selbst.
 
 Spielstände liegen in `saves`, Protokolle in `logs`. Zum Entfernen den Ordner löschen.
-
-# VEXX on the PC
-
-Turns your own Xbox disc image of VEXX into a Windows program. This package contains no game data and no game code: both are made on your PC from your ISO.
-
-**You need** Windows 10 or 11 (64-bit) with a Direct3D 11 graphics card, an ISO of the European release (En, Fr, De, Es, It, Pt) or the American one (English only), and about 4 GB of free space.
-
-**How to** unpack this package to a folder you can write to, start `VEXX Launcher.exe`, choose your ISO and wait for "Play".
-
-**In the game:** `F1` opens the menu with saved states, picture and sound (up to 4K, widescreen, anti-aliasing, vsync, volume), controls (your own keys, mouse camera) and mods. `F5` saves quickly, `F9` loads. These states belong to the version that made them; before an update, also save in the game itself.
-
-Saved games are in `saves`, logs in `logs`. To remove everything, delete the folder.
 
 ---
 

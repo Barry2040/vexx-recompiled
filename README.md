@@ -1,16 +1,16 @@
 <p align="center">
-  <img src="docs/banner.jpg" alt="VEXX Recompiled – das Xbox-Spiel als Windows-Programm, gebaut aus deiner eigenen Disc" width="100%">
+  <img src="docs/banner.jpg" alt="VEXX Recompiled – the Xbox game as a Windows program, built from your own disc" width="100%">
 </p>
 
 <p align="center">
-  <b>VEXX (Xbox, 2003) läuft als natives Windows-Programm – gebaut aus deiner eigenen Disc-Kopie.</b><br>
-  Kein Emulator: Der Spielcode wird auf deinem PC nach C übersetzt und zu einer exe kompiliert.
+  <b>VEXX (Xbox, 2003) runs as a native Windows program – built from your own disc image.</b><br>
+  No emulator: the game code is translated to C on your PC and compiled into an exe.
 </p>
 
 <p align="center">
-  <a href="https://github.com/Barry2040/vexx-recompiled/releases/latest"><b>⬇ Launcher herunterladen</b></a>
+  <a href="https://github.com/Barry2040/vexx-recompiled/releases/latest"><b>⬇ Download the launcher</b></a>
   &nbsp;·&nbsp;
-  <a href="README.en.md">English</a>
+  <a href="README.de.md">Deutsch</a>
 </p>
 
 <p align="center">
@@ -18,124 +18,124 @@
 </p>
 
 > [!WARNING]
-> **Vibe-coded:** Dieses Projekt ist mit KI-Unterstützung (Claude) im „Vibe Coding“ entstanden – also im Gespräch,
-> Schritt für Schritt, ohne klassische Code-Reviews. Es kann daher **Fehler enthalten**.
-> Was wirklich getestet ist, steht unten unter [Stand](#-stand). Nutzung auf eigene Gefahr.
+> **Vibe-coded:** This project was made with AI help (Claude) by "vibe coding" – in conversation,
+> step by step, without classic code reviews. It may therefore **contain bugs**.
+> What has really been tested is listed below under [Status](#-status). Use at your own risk.
 
 > [!IMPORTANT]
-> **Keine Spieldaten:** Dieses Repo enthält weder Spieldaten noch Spielcode. Beides entsteht erst auf deinem PC aus deiner eigenen ISO.
+> **No game data:** This repository contains neither game data nor game code. Both are made on your PC from your own ISO.
 
-| ISO auswählen | Spielen |
+| Choose ISO | Play |
 |---|---|
-| <img src="docs/launcher-iso.png" alt="Launcher: Seite zum Auswählen der ISO"> | <img src="docs/launcher-spielen.png" alt="Launcher: Seite mit Spielen-Knopf, Sprache und Anzeige"> |
+| <img src="docs/launcher-iso.png" alt="Launcher: page for choosing the ISO"> | <img src="docs/launcher-play.png" alt="Launcher: page with Play button, language and display"> |
 
 ---
 
-## ✨ Funktionen
+## ✨ Features
 
 | | |
 |---|---|
-| 🚀 **Launcher** | ISO auswählen, warten, spielen. Compiler und Werkzeuge liegen im Paket und werden per SHA-256 geprüft. Unter „Steam“ trägst du VEXX in deine Steam-Bibliothek ein und wählst, ob Steam erst den Launcher oder direkt das Spiel öffnet |
-| 🎨 **Grafik** | 480p bis 4K, wirklich so fein gezeichnet und nicht nur vergrößert. Auf Wunsch Breitbild 16:9 mit mehr Sicht zur Seite, bis zu 16-fach schärfere Texturen, Kantenglättung (FXAA) und Bildabgleich (VSync). Filme werden beim Vergrößern nachgeschärft. Eigener Direct3D-11-Renderer, Fenster oder Vollbild (F11) |
-| 🔊 **Ton** | Lautstärke von stumm bis 100 % für alles zusammen. Musik, Effekte und Sprache einzeln regelst du im Spiel unter Options, Sound |
-| 🧭 **Menü im Spiel** | `F1` öffnet es jederzeit: Spielstände, Bild und Ton, Steuerung und Mods. Bild und Lautstärke ändern sich sofort hinter dem Menü, ohne Neustart |
-| ⚡ **Tempo** | 60 FPS, in Full HD im offenen Level Timberdale und in 4K in der Haupthalle (gemessen auf einem PC) |
-| 🎮 **Steuerung** | Xbox-Controller oder Tastatur und Maus. Tasten frei belegbar, Kamera mit der Maus, Tempo einstellbar |
-| 💾 **Spielstände** | Wie auf der Konsole, dazu an jeder Stelle: `F5` speichert schnell, `F9` lädt, im Menü gibt es fünf weitere Plätze mit Vorschaubild. Alles liegt im Ordner `saves` |
-| 🧩 **Mods** | Unverwundbar, unendlich Leben, volle Kraft und Spieltempo von 50 bis 200 %. Im Menü jederzeit an- und ausschaltbar; beim Beenden gehen alle aus |
-| 🌐 **Sprachen** | Im Spiel Englisch, Deutsch, Französisch, Spanisch, Italienisch und Portugiesisch, mit der US-Disc nur Englisch. Der Launcher spricht dieselben sechs Sprachen und wechselt mit der Sprache, die du fürs Spiel wählst; ab Werk Englisch |
+| 🚀 **Launcher** | Choose the ISO, wait, play. The compiler and tools come with the package and are checked by SHA-256. Under "Steam" you add VEXX to your Steam library and choose whether Steam opens the launcher first or the game directly |
+| 🎨 **Graphics** | 480p to 4K, really drawn at that resolution and not just scaled up. Optional 16:9 widescreen with more view to the sides, up to 16x sharper textures, anti-aliasing (FXAA) and VSync. Films are sharpened when scaled up. Own Direct3D 11 renderer, window or full screen (F11) |
+| 🔊 **Sound** | Volume from mute to 100 % for everything together. Music, effects and speech are set separately in the game under Options, Sound |
+| 🧭 **In-game menu** | `F1` opens it at any time: saves, picture and sound, controls and mods. Picture and volume change at once behind the menu, without a restart |
+| ⚡ **Speed** | 60 FPS, in Full HD in the open level Timberdale and in 4K in the main hall (measured on one PC) |
+| 🎮 **Controls** | Xbox controller or keyboard and mouse. Keys freely assignable, camera with the mouse, speed adjustable |
+| 💾 **Saves** | As on the console, plus anywhere: `F5` quick-saves, `F9` loads, and the menu has five more slots with a preview picture. Everything is in the `saves` folder |
+| 🧩 **Mods** | Invulnerable, infinite lives, full power and game speed from 50 to 200 %. Can be switched on and off in the menu at any time; all switch off when you quit |
+| 🌐 **Languages** | In the game English, German, French, Spanish, Italian and Portuguese, with the US disc English only. The launcher speaks the same six languages and follows the language you choose for the game; English by default |
 
-## 🚀 Loslegen
+## 🚀 Getting started
 
-**Du brauchst**
-- Windows 10 oder 11 (64 Bit) und eine Grafikkarte mit Direct3D 11
-- eine ISO deiner VEXX-Disc aus **Europa** (En, Fr, De, Es, It, Pt) oder den **USA** (nur Englisch) – andere Fassungen lehnt der Launcher ab
-- etwa 4 GB freien Platz
+**You need**
+- Windows 10 or 11 (64-bit) and a graphics card with Direct3D 11
+- an ISO of your VEXX disc from **Europe** (En, Fr, De, Es, It, Pt) or the **USA** (English only) – the launcher refuses other releases
+- about 4 GB of free space
 
-**So geht es**
-1. [Neueste Version](https://github.com/Barry2040/vexx-recompiled/releases/latest) herunterladen und in einen Ordner entpacken, in den du schreiben darfst.
-2. `VEXX Launcher.exe` starten.
-3. ISO auswählen und warten, bis **„Spielen“** erscheint.
+**How to**
+1. Download the [latest release](https://github.com/Barry2040/vexx-recompiled/releases/latest) and unpack it to a folder you can write to.
+2. Start `VEXX Launcher.exe`.
+3. Choose the ISO and wait until **"Play"** appears.
 
-Die ISO bleibt unverändert und wird nirgendwohin gesendet. Zum Entfernen einfach den Ordner löschen.
-
-> [!NOTE]
-> Die exe ist nicht signiert. Windows SmartScreen oder ein Virenscanner kann deshalb beim ersten Start warnen.
+The ISO stays unchanged and is sent nowhere. To remove everything, delete the folder.
 
 > [!NOTE]
-> Ab Werk bleibt das Bild im Format 4:3 wie auf der Xbox. Breitbild schaltest du mit `F1` unter „Bild und Ton“ ein. Dabei siehst du mehr von der Spielwelt; Anzeigen sitzen am Bildrand, Dialoge stehen mittig, und alles behält seine Form. Filme bleiben 4:3.
+> The exe is not signed. Windows SmartScreen or a virus scanner may warn on first start.
 
 > [!NOTE]
-> Schnellspeicher und Plätze gehören zu der Version, mit der sie gemacht wurden. Eine neue Version kann sie ablehnen, die normalen Spielstände des Spiels bleiben gültig. Speichere deshalb vor einem Update auch im Spiel.
+> By default the picture stays 4:3 as on the Xbox. Switch on widescreen with `F1` under "Picture and sound". You then see more of the game world; displays sit at the screen edge, dialogues stay in the middle, and everything keeps its shape. Films stay 4:3.
+
+> [!NOTE]
+> Quick saves and slots belong to the version that made them. A new version may refuse them; the game's normal saves stay valid. So save in the game too before an update.
 
 > [!TIP]
-> Das Tutorial speichert nicht, das ist im Original so angelegt. Der erste Spielstand entsteht nach dem ersten Wraithheart danach.
+> The tutorial does not save, as in the original. The first save is made after the first Wraithheart after it.
 
-## 🎮 Steuerung
+## 🎮 Controls
 
-So ist es ab Werk. Mit `F1` unter „Steuerung“ legst du jede Taste selbst fest.
+This is the default. With `F1` under "Controls" you can assign every key yourself.
 
-| Aktion | Tastatur und Maus |
+| Action | Keyboard and mouse |
 |---|---|
-| Laufen | `W` `A` `S` `D` |
-| Kamera | Maus oder `I` `J` `K` `L` |
-| A (Springen) | `Leertaste` oder `Z` |
-| X, B | linke, rechte Maustaste oder `C` `X` |
+| Walk | `W` `A` `S` `D` |
+| Camera | Mouse or `I` `J` `K` `L` |
+| A (jump) | `Space` or `Z` |
+| X, B | left, right mouse button or `C` `X` |
 | Y | `V` |
-| Schultertasten | `1` `3` |
-| Weiß, Schwarz | `Q` `E` |
-| Start, Back | `Enter` `Rücktaste` |
-| Menü: Spielstände, Bild und Ton, Steuerung, Mods | `F1` (Controller: beide Sticks drücken) |
-| Schnell speichern, laden | `F5` `F9` |
-| Vollbild | `F11` |
+| Shoulder buttons | `1` `3` |
+| White, Black | `Q` `E` |
+| Start, Back | `Enter` `Backspace` |
+| Menu: saves, picture and sound, controls, mods | `F1` (controller: press both sticks) |
+| Quick save, load | `F5` `F9` |
+| Full screen | `F11` |
 
-## 📋 Stand
+## 📋 Status
 
-<img src="docs/progress-de.png" alt="Spielfortschritt: Tutorial, Rift Hub und Welt 1 Timberdale getestet, Welten 2 bis 6 offen" width="100%">
+<img src="docs/progress-en.png" alt="Game progress: tutorial, Rift Hub and world 1 Timberdale tested, worlds 2 to 6 open" width="100%">
 
-| Bereich | Stand |
+| Area | Status |
 |---|---|
-| Titelmenü, Laden, Pausenmenü, Inventar | ✅ getestet |
-| Tutorial-Level | ✅ bis zum Ende gespielt |
-| Timberdale | ✅ abgeschlossen, läuft ohne Probleme |
-| Rift Hub, Speichern und Laden | ✅ getestet |
-| Schnellspeicher und Plätze | ✅ Haupthalle, Timberdale, dazwischen, aus dem Titelbild und zehnmal hintereinander |
-| Breitbild | ✅ Titelmenü, Haupthalle, Timberdale, Dialoge, Pausenmenü, Inventar |
-| Mods | ✅ Leben, Kraft und Tempo, mehrfach an und aus – 🔶 Unverwundbar schaltet, im Kampf aber noch nicht erprobt |
-| Menü mit Maus oder Controller | ⬜ ungetestet, mit Tastatur getestet |
-| Tastatur, eigene Tasten | ✅ getestet |
-| Kamera mit der Maus | 🔶 Drehen und Höhe im Spiel gemessen, aber nur mit simulierten Bewegungen |
-| Xbox-Controller | ✅ mit echtem Gerät gespielt |
-| Ton | ✅ beim Spielen in Ordnung, keine Aussetzer, kein Übersteuern |
-| US-Disc | 🔶 Titelmenü, neues Spiel bis ins Tutorial, `F1`, `F5` und `F9` – Breitbild, Maus-Kamera und alles danach ungetestet |
-| Handhelds (Windows) | 🔶 Rückmeldung von einem Gerät mit Ryzen Z1 Extreme, Tempo und Bedienung noch nicht bestätigt |
-| Spätere Welten | ⬜ ungetestet |
-| Langsamere PCs | ⬜ ungetestet |
-| Bildvergleich mit einer echten Xbox | ⬜ offen |
+| Title menu, loading, pause menu, inventory | ✅ tested |
+| Tutorial level | ✅ played to the end |
+| Timberdale | ✅ completed, runs without problems |
+| Rift Hub, saving and loading | ✅ tested |
+| Quick saves and slots | ✅ main hall, Timberdale, in between, from the title screen and ten times in a row |
+| Widescreen | ✅ title menu, main hall, Timberdale, dialogues, pause menu, inventory |
+| Mods | ✅ lives, power and speed, on and off several times – 🔶 Invulnerable switches, but not yet tried in a fight |
+| Menu with mouse or controller | ⬜ untested, tested with keyboard |
+| Keyboard, own keys | ✅ tested |
+| Camera with the mouse | 🔶 turning and height measured in the game, but only with simulated movements |
+| Xbox controller | ✅ played with a real device |
+| Sound | ✅ fine while playing, no dropouts, no clipping |
+| US disc | 🔶 title menu, new game up to the tutorial, `F1`, `F5` and `F9` – widescreen, mouse camera and everything after untested |
+| Handhelds (Windows) | 🔶 one report from a device with a Ryzen Z1 Extreme, speed and controls not confirmed yet |
+| Later worlds | ⬜ untested |
+| Slower PCs | ⬜ untested |
+| Picture comparison with a real Xbox | ⬜ open |
 
-Der Scherbenzähler wurde beim Testen in beiden Levels auf 98 gesetzt und Timberdale für den Speichertest direkt gestartet.
+For testing, the shard counter was set to 98 in both levels and Timberdale was started directly for the save test.
 
-**Bekannt:** Das Titelmenü ist beim Testen einmal abgestürzt. Ein Schutz ist eingebaut, die Ursache ist aber nicht bewiesen. Zwei Spiele gleichzeitig gehen nicht, das zweite beendet sich.
+**Known:** The title menu crashed once during testing. A guard is built in, but the cause is not proven. Two games at once do not work; the second one quits.
 
-**Fehler gefunden?** Klick im Launcher unten rechts auf **Fehler melden**. Er packt Protokolle und Systemangaben in `vexx-report.zip`, ohne Spielstände, Spieldaten oder Pfade mit deinem Namen, und öffnet das [Formular auf GitHub](https://github.com/Barry2040/vexx-recompiled/issues/new?template=bug.yml). Dort hängst du die Datei an.
+**Found a bug?** Click **Report a bug** at the bottom right of the launcher. It packs logs and system facts into `vexx-report.zip`, without saves, game data or paths with your name, and opens the [form on GitHub](https://github.com/Barry2040/vexx-recompiled/issues/new?template=bug.yml). Attach the file there.
 
-## 🔧 So funktioniert es
+## 🔧 How it works
 
-1. Der Launcher entpackt die ISO und prüft das Spielprogramm (`default.xbe`). Die Quellen enthalten Adressen der europäischen Fassung; für die US-Fassung schreibt `tools/setup.py` Kopien mit deren Adressen aus [`config/us.json`](config/us.json).
-2. [xboxrecomp](https://github.com/sp00nznet/xboxrecomp) übersetzt den x86-Code der Xbox statisch nach C.
-3. [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) kompiliert ihn zusammen mit Laufzeit und Renderer zu `vexx.exe`.
+1. The launcher unpacks the ISO and checks the game program (`default.xbe`). The sources contain addresses of the European release; for the US release `tools/setup.py` writes copies with its addresses from [`config/us.json`](config/us.json).
+2. [xboxrecomp](https://github.com/sp00nznet/xboxrecomp) statically translates the Xbox x86 code to C.
+3. [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) compiles it together with runtime and renderer into `vexx.exe`.
 
-| Ordner | Inhalt |
+| Folder | Contents |
 |---|---|
-| [`launcher/`](launcher) | Launcher (C#, WPF) und sein selbst gezeichnetes Hintergrundbild |
-| [`src/`](src) | Programmstart, Direct3D-11-Renderer, Menü, Tasten und Maus, Speicherplätze und von Hand ersetzte Funktionen |
-| [`patches/`](patches) | Änderungen an xboxrecomp, z. B. schnellere Vertex-Programme |
-| [`tools/`](tools) | Einrichtung aus der ISO, Paketbau, Profiler |
-| [`config/`](config) | Einsprungadressen, die die Analyse allein nicht findet, und die Adressen der US-Fassung |
+| [`launcher/`](launcher) | Launcher (C#, WPF) and its self-drawn background picture |
+| [`src/`](src) | Program start, Direct3D 11 renderer, menu, keys and mouse, save slots and functions replaced by hand |
+| [`patches/`](patches) | Changes to xboxrecomp, e.g. faster vertex programs |
+| [`tools/`](tools) | Setup from the ISO, packaging, profiler |
+| [`config/`](config) | Entry addresses the analysis does not find on its own, and the addresses of the US release |
 
-## 🛠️ Entwicklung
+## 🛠️ Development
 
-Nötig sind [Git](https://git-scm.com/) mit Git Bash und Windows 10/11. In Git Bash:
+You need [Git](https://git-scm.com/) with Git Bash and Windows 10/11. In Git Bash:
 
 ```bash
 git clone https://github.com/Barry2040/vexx-recompiled.git && cd vexx-recompiled
@@ -144,23 +144,23 @@ git -C xboxrecomp apply ../patches/xboxrecomp.patch
 bash launcher/build.sh
 ```
 
-Danach `VEXX Launcher.exe` starten und die ISO auswählen; er lädt auch den Compiler. Nach Änderungen an `src/` baut `bash build.sh` neu.
-Das Paket für Spieler erzeugt `python tools/package.py VERSION` in `dist/`; es bricht ab, sobald Spieldaten darin landen würden.
+Then start `VEXX Launcher.exe` and choose the ISO; it also downloads the compiler. After changes to `src/`, `bash build.sh` rebuilds.
+`python tools/package.py VERSION` makes the player package in `dist/`; it stops as soon as game data would end up in it.
 
-## 🔒 Datenschutz
+## 🔒 Privacy
 
-Alles läuft auf deinem PC. Der Launcher lädt nur die Werkzeuge von GitHub und PyPI und fragt bei jedem Start GitHub, ob es eine neue Version gibt; dann zeigt er unten rechts einen Link. Diese Anbieter sehen dabei wie bei jedem Download deine IP-Adresse, sonst wird nichts gesendet.
+Everything runs on your PC. The launcher only downloads the tools from GitHub and PyPI, and on each start asks GitHub whether there is a new version; if so, it shows a link at the bottom right. As with any download, these providers see your IP address; nothing else is sent.
 
-## 📄 Lizenz
+## 📄 License
 
-Der Code dieses Projekts steht unter der [MIT-Lizenz](LICENSE). Die Änderungen an xboxrecomp in [`patches/`](patches) fallen unter dessen Lizenzen (MIT, Teile aus xemu LGPL 2.1 oder neuer). Das Spiel deckt die Lizenz nicht ab: Dafür brauchst du deine eigene Disc.
+The code of this project is under the [MIT License](LICENSE). The changes to xboxrecomp in [`patches/`](patches) fall under its licenses (MIT, parts from xemu LGPL 2.1 or later). The license does not cover the game: you need your own disc for it.
 
-## 🙏 Quellen & Danke
+## 🙏 Sources & thanks
 
-| Projekt | Verwendet für | Lizenz |
+| Project | Used for | License |
 |---|---|---|
-| [xboxrecomp](https://github.com/sp00nznet/xboxrecomp) | Übersetzer und Laufzeit | MIT, Teile aus [xemu](https://github.com/xemu-project/xemu) LGPL 2.1 oder neuer |
-| [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) | Compiler | siehe Projekt |
-| [CMake](https://cmake.org), [Ninja](https://ninja-build.org), [Capstone](https://www.capstone-engine.org) | Bauen und Disassemblieren | siehe Projekte |
+| [xboxrecomp](https://github.com/sp00nznet/xboxrecomp) | Translator and runtime | MIT, parts from [xemu](https://github.com/xemu-project/xemu) LGPL 2.1 or later |
+| [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) | Compiler | see project |
+| [CMake](https://cmake.org), [Ninja](https://ninja-build.org), [Capstone](https://www.capstone-engine.org) | Building and disassembling | see projects |
 
-VEXX und alle zugehörigen Marken gehören ihren jeweiligen Inhabern. Dieses Projekt ist inoffiziell und steht in keiner Verbindung zu ihnen. Nutze nur eine Kopie deiner eigenen Disc.
+VEXX and all related trademarks belong to their respective owners. This project is unofficial and not affiliated with them. Use only a copy of your own disc.
